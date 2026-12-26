@@ -3,21 +3,52 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from twiggy.db.models import Chat, ChatMessage
 from twiggy.domain.errors import Refusal
 from twiggy.genie.memory import Memory
-from twiggy.genie.views import ChatView, MessageView, Pending, PlannerView
+from twiggy.genie.views import ChatView, MessageView, PastChat, Pending, PlannerView
 
 SHOWN = 60
 """Messages sent to the browser when it opens a chat."""
+LISTED = 50
+"""Chats in the list of earlier ones."""
 
 
 async def latest_chat(db: AsyncSession, user_id: UUID) -> Chat:
-    found = await db.scalar(select(Chat).where(Chat.user_id == user_id).order_by(Chat.created_at.desc()).limit(1))
+    """The one the user started or wrote in last. Going on with an earlier chat makes it the latest again."""
+    said_at = (
+        select(func.max(ChatMessage.created_at))
+        .where(ChatMessage.chat_id == Chat.id, ChatMessage.role == "user")
+        .scalar_subquery()
+    )
+    last_used = func.greatest(Chat.created_at, said_at)  # Postgres skips the empty one
+    found = await db.scalar(select(Chat).where(Chat.user_id == user_id).order_by(last_used.desc()).limit(1))
     return found or await new_chat(db, user_id)
+
+
+async def past_chats(db: AsyncSession, user_id: UUID) -> list[PastChat]:
+    """The chats in which something was said, the last one used first. Each is called by its first message."""
+    said = (
+        select(
+            ChatMessage.chat_id,
+            func.min(ChatMessage.id).label("first_id"),
+            func.max(ChatMessage.created_at).label("said_at"),
+        )
+        .join(Chat, Chat.id == ChatMessage.chat_id)
+        .where(Chat.user_id == user_id, ChatMessage.role == "user")
+        .group_by(ChatMessage.chat_id)
+        .subquery()
+    )
+    rows = await db.execute(
+        select(said.c.chat_id, ChatMessage.text, said.c.said_at)
+        .join(ChatMessage, ChatMessage.id == said.c.first_id)
+        .order_by(said.c.said_at.desc())
+        .limit(LISTED)
+    )
+    return [PastChat(chat_id=chat_id, title=text, said_at=said_at) for chat_id, text, said_at in rows]
 
 
 async def new_chat(db: AsyncSession, user_id: UUID) -> Chat:

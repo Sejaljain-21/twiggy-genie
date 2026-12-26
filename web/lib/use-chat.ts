@@ -31,7 +31,7 @@ const EMPTY_REPLY: Message = {
 export function useChat(initial: Chat) {
   const [chat, setChat] = useState(initial);
   // What is being waited for, or null when Genie is idle.
-  const [busy, setBusy] = useState<"text" | "confirm" | "new" | null>(null);
+  const [busy, setBusy] = useState<"text" | "confirm" | "switch" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isWorking = useRef(false);
   const hasActed = useRef(false);
@@ -48,7 +48,7 @@ export function useChat(initial: Chat) {
       if (stored.messages.at(-1)?.role === "user")
         work("text", () => {
           setChat(withReply(stored));
-          return findLateAnswer(0);
+          return findLateAnswer(stored.chat_id, 0);
         });
     }
     catchUp();
@@ -68,7 +68,7 @@ export function useChat(initial: Chat) {
     try {
       return await job();
     } catch (problem) {
-      const stored = await call<Chat>("GET", "/api/chat").catch(() => null);
+      const stored = await stateOf(chat.chat_id);
       setChat((now) => stored ?? withoutUnsaved(now));
       setError((problem as Error).message);
       return null;
@@ -108,16 +108,19 @@ export function useChat(initial: Chat) {
           if (name === "done") return data.message;
         }
       }
-      return findLateAnswer(answer_to);
+      return findLateAnswer(chat_id, answer_to);
     });
   }
 
   // The connection broke, but the server finishes the turn without us. Look a few
   // times for the answer it stores after the `previous` one.
-  async function findLateAnswer(previous: number): Promise<Message> {
+  async function findLateAnswer(
+    chatId: string,
+    previous: number,
+  ): Promise<Message> {
     for (const seconds of [1, 2, 4, 8]) {
       await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
-      const stored = await call<Chat>("GET", "/api/chat").catch(() => null);
+      const stored = await stateOf(chatId);
       if (!stored) continue;
       const last = stored.messages.at(-1);
       if ((last?.id ?? 0) === previous)
@@ -133,12 +136,24 @@ export function useChat(initial: Chat) {
   }
 
   function startNew() {
-    return work("new", async () => {
+    return work("switch", async () => {
       setChat(await call<Chat>("POST", "/api/chat/new"));
     });
   }
 
-  return { chat, busy, error, send, startNew };
+  // An earlier chat goes on where it stopped, with the rules said in it.
+  function open(chatId: string) {
+    return work("switch", async () => {
+      setChat(await call<Chat>("GET", `/api/chat/${chatId}`));
+    });
+  }
+
+  return { chat, busy, error, send, startNew, open };
+}
+
+// Not "/api/chat", which is the latest one: an earlier chat may be open.
+function stateOf(chatId: string): Promise<Chat | null> {
+  return call<Chat>("GET", `/api/chat/${chatId}`).catch(() => null);
 }
 
 function withReply(chat: Chat): Chat {

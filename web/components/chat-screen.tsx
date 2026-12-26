@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, use, useEffect, useRef } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import { inWords, plural, rupees } from "@/lib/format";
 import { takeHandoff } from "@/lib/handoff";
 import type { Chat, LiveState, Order, Suggestions } from "@/lib/types";
@@ -14,6 +14,7 @@ import { ErrorNote } from "./controls";
 import { Icon } from "./icons";
 import { MessageView } from "./message";
 import { OrderNews, progress } from "./order-ticket";
+import { PastChats } from "./past-chats";
 import { Printer } from "./printer";
 import { Printed } from "./ticket";
 import { TopBar } from "./top-bar";
@@ -27,8 +28,9 @@ export function ChatScreen({
   initialLive: LiveState;
   suggestions: Promise<Suggestions | null>;
 }) {
-  const { chat, busy, error, send, startNew } = useChat(initialChat);
+  const { chat, busy, error, send, startNew, open } = useChat(initialChat);
   const { cart, setCart, orders, putOrder, connected } = useLive(initialLive);
+  const [showsPast, setShowsPast] = useState(false);
   const voice = useVoice();
   const keptFocus = useKeptFocus<HTMLElement>();
   const thread = useRef<HTMLDivElement>(null);
@@ -147,6 +149,7 @@ export function ChatScreen({
                   }
                 : null
             }
+            onHistory={() => setShowsPast(true)}
           />
         </main>
         <aside className="hidden w-[25rem] flex-col border-l border-line lg:flex">
@@ -166,6 +169,18 @@ export function ChatScreen({
           {printer}
         </div>
       </dialog>
+      {showsPast && (
+        <PastChats
+          openId={chat.chat_id}
+          onPick={(chatId) => {
+            voice.quiet();
+            focusBox();
+            thread.current?.scrollTo({ top: 0 });
+            open(chatId);
+          }}
+          onClose={() => setShowsPast(false)}
+        />
+      )}
       <p aria-live="polite" className="sr-only">
         {lastMessage?.id === 0
           ? "Genie is answering"

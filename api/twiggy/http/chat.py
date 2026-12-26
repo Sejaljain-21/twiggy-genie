@@ -11,7 +11,7 @@ from pydantic import Field
 from twiggy.domain.errors import Refusal
 from twiggy.genie import chats
 from twiggy.genie.service import Genie, Said
-from twiggy.genie.views import ChatView
+from twiggy.genie.views import ChatView, PastChats
 from twiggy.http.common import Shopper, Twiggy, Unbuffered
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -33,6 +33,18 @@ class ToGenie(Said):
 async def current_chat(user: Shopper, twiggy: Twiggy, genie: TheGenie) -> ChatView:
     async with twiggy.sessions.begin() as db:
         return await chats.chat_view(db, await chats.latest_chat(db, user.id), genie.planner_view)
+
+
+@router.get("/history")
+async def earlier_chats(user: Shopper, twiggy: Twiggy) -> PastChats:
+    async with twiggy.sessions() as db:
+        return PastChats(chats=await chats.past_chats(db, user.id))
+
+
+@router.get("/{chat_id}")
+async def open_chat(chat_id: UUID, user: Shopper, twiggy: Twiggy, genie: TheGenie) -> ChatView:
+    async with twiggy.sessions() as db:
+        return await chats.chat_view(db, await chats.find_chat(db, user.id, chat_id), genie.planner_view)
 
 
 @router.post("/new")

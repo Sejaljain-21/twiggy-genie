@@ -184,7 +184,7 @@ An agent needs that reason to be honest with its user.
 | Live updates with NOTIFY, inside the transaction | A notice goes out only if the change is committed. It carries only the user's id, and whoever listens reads the state again, so a lost notice does no harm |
 | Tokens stored as SHA-256, passwords with scrypt | A copy of the database opens nothing |
 | Rules said for one order are kept with the cart | "No peanuts today" still holds when another assistant adds the next dish. The rules end when the cart is ordered or empty |
-| An allergy said to Genie lasts for the whole chat | Forgetting it after the first order would be dangerous, and a new chat or "Drop the rules" in the app ends it. A price or a time is about one order and ends with it |
+| An allergy said to Genie lasts for the whole chat | Forgetting it after the first order would be dangerous, and a new chat or "Drop the rules" in the app ends it. Going on with an earlier chat brings its rules back. A price or a time is about one order and ends with it |
 | An unknown argument that sounds like a wish is refused | `no_peanuts=true` is not one of our arguments. Ignoring it in silence would be the worst answer |
 | One API process | Rate limits, the queue of each chat and today's model costs are in memory. A second process would need them in Postgres or Redis |
 
@@ -221,6 +221,7 @@ erDiagram
 | The model says "ordered!" although nothing was | The sentence is replaced by "Nothing is ordered yet.", because only code may say that something is ordered |
 | The model is slow, down or over today's budget | Rules take over if nothing was changed yet. Otherwise the turn ends and says so |
 | The browser closes in the middle of an answer | The turn runs to its end and is there when the chat is opened again |
+| "Yes" is said in an earlier chat, about a cart that has changed since | Nothing is ordered. The order as it is now is shown, with a new question |
 | "Yes" is typed before the question appeared | It does not count. Each answer carries the last message that was on screen |
 | Someone else's order id, chat id or confirmation id | It does not exist, as far as they can tell |
 | The menu or the profile changes after the preview | Every dish is checked again when the order is placed |

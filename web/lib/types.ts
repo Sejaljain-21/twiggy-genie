@@ -168,6 +168,8 @@ export type Chat = {
   planner: { kind: "model" | "rules"; name: string };
 };
 
+export type PastChat = { chat_id: string; title: string; said_at: string };
+
 export type LiveState = { cart: Cart; orders: Order[] };
 
 export type Connection = {

@@ -70,6 +70,16 @@ class ChatView(BaseModel):
     planner: PlannerView
 
 
+class PastChat(BaseModel):
+    chat_id: UUID
+    title: str
+    said_at: Utc
+
+
+class PastChats(BaseModel):
+    chats: list[PastChat]
+
+
 class Usage(BaseModel):
     """What a model charged for one turn. The cost is empty when we do not know the model's price."""
 

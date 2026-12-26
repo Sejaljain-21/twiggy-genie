@@ -303,6 +303,8 @@ async def test_nobody_sees_or_touches_what_belongs_to_another(new_person):
     into_her_chat = await ben.web.post("/api/chat", json={"chat_id": anu.chat_id, "text": "yes"})
     assert into_her_chat.status_code == 404
     assert (await ben.web.get("/api/chat")).json()["messages"] == []
+    assert (await ben.web.get(f"/api/chat/{anu.chat_id}")).status_code == 404
+    assert (await ben.web.get("/api/chat/history")).json() == {"chats": []}
     await (await ben.in_the_app()).delete(f"/api/connections/{connection['id']}")
     assert len((await (await anu.in_the_app()).get("/api/connections")).json()["connections"]) == 1
 
@@ -318,6 +320,8 @@ async def test_nobody_sees_or_touches_what_belongs_to_another(new_person):
         ("GET", "/api/orders"),
         ("GET", "/api/restaurants"),
         ("GET", "/api/chat"),
+        ("GET", "/api/chat/history"),
+        ("GET", "/api/chat/7f1f0c8e-8a43-4a0e-9d2b-0f6d1c1f7a11"),
         ("GET", "/api/live"),
         ("GET", "/api/suggestions"),
         ("GET", "/api/connections"),

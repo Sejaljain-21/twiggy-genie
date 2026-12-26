@@ -634,6 +634,60 @@ async def test_what_was_said_is_there_after_a_reload(asked):
     assert new["chat_id"] != chat["chat_id"]
 
 
+async def test_an_earlier_chat_can_be_opened_and_continued(new_person):
+    someone = await new_person()
+    await someone.say("I am allergic to peanuts")
+    first = someone.chat_id
+    second = (await someone.web.post("/api/chat/new")).json()["chat_id"]
+
+    async def listed() -> list[tuple[str, str]]:
+        chats = (await someone.web.get("/api/chat/history")).json()["chats"]
+        return [(chat["chat_id"], chat["title"]) for chat in chats]
+
+    assert await listed() == [(first, "I am allergic to peanuts")], "an empty chat is not worth listing"
+    someone.chat_id = second
+    await someone.say("masala dosa")
+    await someone.say("show my cart")
+    assert await listed() == [(second, "masala dosa"), (first, "I am allergic to peanuts")]
+
+    opened = (await someone.web.get(f"/api/chat/{first}")).json()
+    assert [message["text"] for message in opened["messages"] if message["role"] == "user"] == [
+        "I am allergic to peanuts"
+    ]
+    assert (await someone.web.get("/api/chat")).json()["chat_id"] == second, "looking is not going on"
+    someone.chat_id = first
+    await someone.say("masala dosa")
+    assert (await someone.web.get("/api/chat")).json()["chat_id"] == first
+    assert (await listed())[0][0] == first
+
+
+@pytest.mark.parametrize("asking", ["show my cart", "masala dosa", ""])  # "" is the button on the cart
+async def test_an_allergy_in_an_earlier_chat_holds_for_food_from_a_newer_one(new_person, asking):
+    someone = await new_person()
+    await someone.say("I am allergic to peanuts")
+    first = someone.chat_id
+    someone.chat_id = (await someone.web.post("/api/chat/new")).json()["chat_id"]
+    assert asks_to_order(await someone.say("lemon rice")), "every lemon rice has peanuts"
+    someone.chat_id = first
+    reply = await someone.say(asking, **({} if asking else {"confirm": ""}))
+    assert not asks_to_order(reply)
+    assert "peanut" in reply.text
+    await someone.say("yes")
+    assert await someone.orders() == []
+
+
+async def test_a_question_in_an_earlier_chat_cannot_order_a_newer_cart(new_person):
+    someone = await new_person()
+    old = await someone.say("masala dosa from Sweet Corner 85")
+    first = someone.chat_id
+    someone.chat_id = (await someone.web.post("/api/chat/new")).json()["chat_id"]
+    await someone.fill_cart(D2118=3)
+    someone.chat_id = first
+    reply = await someone.say("", confirm=(old.done["pending"] or {}).get("confirmation_id", ""))
+    assert await someone.orders() == []
+    assert reply.card is None or reply.card["type"] != "order"
+
+
 async def test_every_step_is_streamed_as_it_happens(new_person):
     someone = await new_person()
     chat = (await someone.web.get("/api/chat")).json()

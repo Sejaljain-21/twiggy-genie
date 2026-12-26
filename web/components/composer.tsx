@@ -10,12 +10,14 @@ export function Composer({
   voice,
   onSay,
   onNew,
+  onHistory,
 }: {
   box: RefObject<HTMLTextAreaElement | null>;
   busy: boolean;
   voice: ReturnType<typeof useVoice>;
   onSay: (text: string) => Promise<boolean>;
   onNew: (() => void) | null;
+  onHistory: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [language, setLanguage] = useState<Language>("en-IN");
@@ -116,16 +118,26 @@ export function Composer({
             </select>
           </label>
         )}
-        {onNew && (
+        <div className="ml-auto flex gap-4">
           <button
             type="button"
-            className="ml-auto min-h-11"
+            className="min-h-11"
             disabled={busy}
-            onClick={onNew}
+            onClick={onHistory}
           >
-            New chat
+            Past chats
           </button>
-        )}
+          {onNew && (
+            <button
+              type="button"
+              className="min-h-11"
+              disabled={busy}
+              onClick={onNew}
+            >
+              New chat
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

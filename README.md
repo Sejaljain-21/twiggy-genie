@@ -13,7 +13,7 @@ or order without the confirmation id of a preview that still matches the cart.
 | Commerce API | [api/twiggy/commerce](api/twiggy/commerce) | Restaurants, menus, carts, orders and a simulated kitchen. FastAPI and Postgres |
 | MCP server | [api/twiggy/tools](api/twiggy/tools) | Ten typed tools at `/mcp`, over Streamable HTTP, with a token or a sign-in for each user |
 | Genie | [api/twiggy/genie](api/twiggy/genie) | The chat agent. It orders through the same MCP endpoint as every other assistant |
-| Web app | [web](web) | Streaming chat, tool calls in plain words, a live cart. Next.js |
+| Web app | [web](web) | Streaming chat, past chats, tool calls in plain words, a live cart. Next.js |
 | Evals | [api/evals](api/evals) | 150 cases, and a judge that shares no code with the app |
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how it works and why.
