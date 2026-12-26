@@ -1,0 +1,16 @@
+.env
+.data/
+.claude/
+*.log
+
+# api
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# web
+node_modules/
+.next/
+*.tsbuildinfo

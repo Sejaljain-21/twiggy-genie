@@ -1,0 +1,55 @@
+[project]
+name = "twiggy"
+version = "1.0.0"
+description = "Twiggy Genie: order food from any AI assistant, over MCP."
+requires-python = ">=3.13"
+dependencies = [
+  "alembic>=1.20",
+  "anthropic>=2.25",
+  "asyncpg>=0.32",
+  "fastapi>=0.168",
+  "httpx>=0.29",
+  "mcp>=2.4",
+  "openai>=3.76",
+  "pydantic-settings>=2.16",
+  "sqlalchemy[asyncio]>=2.1",
+  "tzdata>=2026.6",
+  "uvicorn>=0.58",
+]
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.179",
+  "pixeltable-pgserver>=0.7",
+  "pyright>=1.1.414",
+  "pytest>=9.2",
+  "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["migrations/versions"] # written by Alembic
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "RET", "RUF", "ASYNC"]
+ignore = [
+  "RUF001", "RUF002", "RUF003", # ₹ and Devanagari are not typos here
+  "RUF012", # SQLAlchemy and pydantic read class attributes on purpose
+  "SIM905", # a word list is easier to read as one string
+]
+
+[tool.pyright]
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+include = ["twiggy", "evals"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "evals"]
+pythonpath = ["."]
+anyio_mode = "auto" # async tests need no mark
