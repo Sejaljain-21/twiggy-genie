@@ -1,0 +1,47 @@
+# The whole shop on one machine:  docker compose up --build  and then http://localhost:3000
+# Settings come from a file named .env, see .env.example. It also runs without one.
+services:
+  db:
+    image: postgres:16-alpine # the version the tests run on
+    environment:
+      POSTGRES_DB: twiggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-twiggy}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres -d twiggy
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-twiggy}@db:5432/twiggy
+    networks:
+      default:
+        aliases: [twiggy-api] # on a shared server, another app may have a service named api
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: web
+      args:
+        API_URL: http://twiggy-api:8010
+    ports:
+      - ${WEB_PORT:-3000}:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db:

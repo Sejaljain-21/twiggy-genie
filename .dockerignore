@@ -1,0 +1,10 @@
+# For the api image. The web app has its own.
+*
+!api
+!data
+api/.venv
+api/evals
+api/tests
+**/__pycache__
+**/.*_cache
+**/.hypothesis
