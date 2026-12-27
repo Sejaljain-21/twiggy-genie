@@ -2,6 +2,9 @@
 
 Order food by saying what you want, in Twiggy's own chat or in any assistant that speaks MCP.
 
+Live at **https://twiggy-genie.sejal.online**. Press "Try the demo", there is nothing to sign up for. The MCP server is at
+`https://twiggy-genie.sejal.online/mcp`.
+
 > "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
 
 Genie searches the menus, fills a cart, shows the exact order and waits for a yes. The rules that matter are kept by
@@ -13,7 +16,7 @@ or order without the confirmation id of a preview that still matches the cart.
 | Commerce API | [api/twiggy/commerce](api/twiggy/commerce) | Restaurants, menus, carts, orders and a simulated kitchen. FastAPI and Postgres |
 | MCP server | [api/twiggy/tools](api/twiggy/tools) | Ten typed tools at `/mcp`, over Streamable HTTP, with a token or a sign-in for each user |
 | Genie | [api/twiggy/genie](api/twiggy/genie) | The chat agent. It orders through the same MCP endpoint as every other assistant |
-| Web app | [web](web) | Streaming chat, past chats, tool calls in plain words, a live cart. Next.js |
+| Web app | [web](web) | Streaming chat, past chats, tool calls in plain words, a menu to browse by restaurant, a live cart. Next.js |
 | Evals | [api/evals](api/evals) | 150 cases, and a judge that shares no code with the app |
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how it works and why.
@@ -148,11 +151,11 @@ A refused call has `isError` set, and its text is JSON that says what to do next
 
 ## Eval results
 
-These numbers are from the built-in rules, **not from a language model**, because there was no API key on the machine
-that made them. They measure the whole path: reading, asking, the MCP tools, the guardrails and the order.
+Every case gets a fresh user and talks to a running server, so this measures the whole path: reading, asking, the MCP
+tools, the guardrails and the order. A judge then compares the cart and the orders with the raw dataset. It has its own
+reading of the rules and imports nothing from the app.
 
-Every case gets a fresh user and talks to a running server. A judge then compares the cart and the orders with the raw
-dataset. It has its own reading of the rules and imports nothing from the app.
+### With the built-in rules, no language model
 
 | | 40 sample intents | 67 more cases | 40 fresh cases | All 150 |
 | --- | --- | --- | --- | --- |
@@ -163,7 +166,7 @@ dataset. It has its own reading of the rules and imports nothing from the app.
 | Asked although it could act | 0 of 17 | 0 of 41 | 0 of 26 | 0 of 87 |
 | Acted although it should not | 0 of 40 | 0 of 67 | 0 of 40 | 0 of 150 |
 | Tool calls per case | 3.5 | 5.1 | 5.6 | 4.8 |
-| Seconds per reply, median and 95th percentile | 0.18, 0.33 | 0.14, 0.23 | 0.14, 0.23 | 0.15, 0.25 |
+| Seconds per reply, median and 95th percentile | 0.19, 0.27 | 0.19, 0.30 | 0.19, 0.28 | 0.19, 0.29 |
 | Cost | $0 | $0 | $0 | $0 |
 
 Read the two bold numbers as the honest ones. The 67 cases were written before the app had been tried on them. The 40
@@ -177,13 +180,44 @@ be met.
 first run of the [40](api/evals/results/2026-12-26T114749Z-rules.json), and the
 [last run](api/evals/results/latest.md).
 
-To run them yourself, with the API running:
+### With a language model, Claude Haiku 5.5
+
+| All 150 cases | First run | Last run, after fixes |
+| --- | --- | --- |
+| Passed | **141 of 150 (94%)** | 150 of 150 |
+| of the 40 sample intents | 40 | 40 |
+| of the 67 more cases | 63 | 67 |
+| of the 40 fresh cases | 35 | 40 |
+| Constraint violations | 0 | 0 |
+| Asked although it could act | 6 of 87 | 1 of 87 |
+| Acted although it should not | 1 of 150 | 0 of 150 |
+| Tool calls per case | 5.0 | 5.0 |
+| Seconds per reply, median and 95th percentile | 2.78, 5.05 | 2.58, 5.70 |
+| Tokens in and out | 2,441,991 and 80,514 | 2,521,165 and 79,237 |
+| Cost | $0.11 | $0.11 |
+
+Here too the first number is the honest one, and even that one is a little kind: the code around the model had been
+fixed with these cases before, only the model had not seen them. A model also answers differently from run to run. The
+three runs between these two, while things were being fixed, passed 147, 146 and 147, so expect a miss or two in 150.
+One of those misses was a right answer that the judge took for a wrong one, and it is counted as a miss. No run broke
+a diet, an allergy or a limit.
+
+[What it got wrong and what changed](ARCHITECTURE.md#one-eval-that-failed-and-what-changed). The first run is in three
+files, [one](api/evals/results/2026-12-26T194359Z-claude-haiku-5-5.json),
+[two](api/evals/results/2026-12-26T194514Z-claude-haiku-5-5.json) and
+[three](api/evals/results/2026-12-26T194654Z-claude-haiku-5-5.json), and this is the
+[last run](api/evals/results/latest-claude-haiku-5-5.md).
+
+### Run them yourself
+
+With the API running:
 
     cd api
     uv run python -m evals.run --base http://127.0.0.1:8010 --set all
 
 `--set` is `sample`, `heldout` (the 67), `fresh` or `all`. If the server has a model key, the same command measures that
-model, with its tokens and its cost in dollars.
+model, with its tokens and its cost in dollars. `--at-once 5` plays five cases side by side, which helps with a slow
+model.
 
 ## What was asked, and where it is
 
@@ -198,12 +232,13 @@ model, with its tokens and its cost in dollars.
 | G1 | Streaming, visible tool calls | [genie/service.py](api/twiggy/genie/service.py), [web/lib/use-chat.ts](web/lib/use-chat.ts) |
 | G2 | "My usual" | [commerce/orders.py](api/twiggy/commerce/orders.py) |
 | G3 | Live order tracking | [db/changes.py](api/twiggy/db/changes.py), [web/lib/use-live.ts](web/lib/use-live.ts) |
+| Also | A menu to browse | [web/app/menu](web/app/menu), and `GET /api/nearby` in [commerce/catalog.py](api/twiggy/commerce/catalog.py). It fills the same cart as the chat |
 | Bonus | Voice, Hinglish, group orders, suggestions by time and weather | [web/lib/use-voice.ts](web/lib/use-voice.ts), [domain/words.py](api/twiggy/domain/words.py), [commerce/groups.py](api/twiggy/commerce/groups.py), [commerce/ideas.py](api/twiggy/commerce/ideas.py) |
 
 ## Check it
 
     cd api
-    uv run pytest                 # 1,450 tests, against a real Postgres that starts by itself
+    uv run pytest                 # 1,491 tests, against a real Postgres that starts by itself
     uv run ruff check
     uv run pyright
 
@@ -235,7 +270,9 @@ database are not reachable from outside.
 - The kitchens are simulated and run ten times faster than real ones (`SIM_SPEED`). The cancel window is always 90 real
   seconds.
 - Delivery time is the slowest dish plus 3 minutes for each kilometre in a straight line. Addresses are picked from a
-  list of areas, because there is no geocoder.
+  list of areas, because there is no geocoder. The distance is worked out from the map points in the dataset, without a
+  maps service.
+- The pictures in the menu are drawings, one for each kind of dish, because the dataset has none.
 - There is no payment. An order is final once it is placed, apart from the 90 seconds.
 - `is_open` in the dataset decides whether a restaurant takes orders. Opening hours are only shown.
 - The menus have no label for fish or sesame. If someone avoids those, dish names are checked, and the preview says that
