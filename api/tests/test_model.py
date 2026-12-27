@@ -280,6 +280,29 @@ async def test_make_it_two_cannot_become_three(new_person, think):
     assert await someone.cart() == {DOSA: 1}
 
 
+async def test_make_it_two_is_done_even_by_a_model_that_would_only_ask(new_person, think):
+    """Claude Sonnet asked about raising the limit, changed nothing, and "Place this order?" for one followed."""
+    someone = await new_person()
+    think([call("add_to_cart", dish_id=DOSA)], "A classic.")
+    await someone.say("a masala dosa under 300")
+    model = think("Two would be above your limit. Should I raise it?")
+    reply = await someone.say("make it two")
+    assert await someone.cart() == {DOSA: 2}
+    assert "above the ₹300 you asked for" in reply.text
+    assert model.started == 0
+
+
+async def test_no_order_question_follows_its_question_about_the_number(new_person, think):
+    someone = await new_person()
+    await someone.fill_cart(D2118=1)
+    think("Should I make it two?")
+    reply = await someone.say("make it two")
+    assert "Place this order?" not in reply.text
+    think("Done.")
+    await someone.say("yes")
+    assert await someone.orders() == []
+
+
 # ── It misses what code has read ─────────────────────────────────────────────
 
 
@@ -421,6 +444,35 @@ async def test_a_swap_is_not_asked_about_twice(new_person, think, reply_to_it, i
     think([call("search_restaurants", query="pav bhaji")], [call("add_to_cart", dish_id="D1511")], "Swapped.")
     await someone.say(reply_to_it)
     assert await someone.cart() == in_cart
+
+
+async def test_the_question_about_emptying_the_cart_names_the_number(new_person, think):
+    someone = await new_person()
+    await someone.fill_cart(D2118=2)
+    think([call("search_restaurants", query="pav bhaji")], [call("add_to_cart", dish_id="D1511", quantity=2)], "")
+    reply = await someone.say("a pav bhaji too")
+    assert "with 2 × Pav Bhaji" in reply.text
+    assert await someone.cart() == {DOSA: 2}
+
+
+async def test_a_swap_never_brings_more_portions_than_it_replaces(new_person, think):
+    someone = await new_person()
+    await someone.fill_cart(D2118=1)
+    think([call("search_restaurants", query="pav bhaji")], [call("add_to_cart", dish_id="D1511", quantity=2)], "")
+    await someone.say("swap it for a pani puri")
+    await someone.say("yes")
+    assert await someone.cart() == {"D1511": 1}
+
+
+async def test_something_milder_comes_from_the_same_menu(new_person, think, dishes):
+    someone = await new_person()
+    await someone.fill_cart(D2118=2)
+    model = think([call("add_to_cart", dish_id="D1511")], "Added.")
+    await someone.say("swap it for something less spicy")
+    assert model.started == 0
+    for dish_id, quantity in (await someone.cart()).items():
+        assert dishes[dish_id]["restaurant_id"] == dishes[DOSA]["restaurant_id"]
+        assert quantity == 2
 
 
 async def test_a_swap_for_something_they_did_not_name_needs_one(new_person, think):

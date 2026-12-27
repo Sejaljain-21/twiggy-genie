@@ -14,7 +14,13 @@ from twiggy.domain.places import INDIA
 from twiggy.domain.safety import DIET_LABELS, allergen_label
 from twiggy.domain.words import names_of
 from twiggy.genie import lines
-from twiggy.genie.edits import swaps_the_only_dish
+from twiggy.genie.edits import (
+    edit_cart,
+    is_a_new_number_past_a_limit,
+    is_swap,
+    swaps_the_only_dish,
+    wants_another_from_this_menu,
+)
 from twiggy.genie.models import Model, ModelFailed, Role, ToolSpec, ToolUse
 from twiggy.genie.rules import (
     RulesPlanner,
@@ -48,8 +54,9 @@ To swap a dish ("something else", "that instead"), choose the new one yourself a
 swap_for_dish_id. Do not take the old one out first. If this restaurant does not sell what they want instead, search \
 again without its name and call add_to_cart.
 
-After you change the cart, stop with one sentence about what you chose and why it fits. The app then shows the cart \
-with the total and asks for a yes. You cannot place or cancel orders, so never say that something is ordered.
+After you change the cart, stop with one short sentence about what you chose and why it fits. The app writes the \
+total, the delivery time, any budget or limit warning and the question right after your words, so never write any of \
+those yourself. You cannot place or cancel orders, so never say that something is ordered.
 
 Your earlier messages came from tool results that are not repeated here. Do not take them back or apologise for them.
 
@@ -135,6 +142,10 @@ class ModelPlanner:
             return turn.refuse_again(turn.asked)
         if could_be_two_restaurants(turn.said) and not (turn.just_asked or turn.said.asks_about_restaurant):
             return turn.ask(turn.line(lines.WHICH_RESTAURANT), list(turn.said.restaurants))
+        if wants_another_from_this_menu(turn) and await edit_cart(turn):  # a model may look in another kitchen
+            return None
+        if is_a_new_number_past_a_limit(turn) and await edit_cart(turn):
+            return None
         tools = [t for t in _OWN_TOOLS if t.name != "ask_user" or not turn.just_asked]
         tools += [
             ToolSpec(tool.name, tool.description or "", tool.input_schema)
@@ -169,6 +180,8 @@ class ModelPlanner:
                 turn.write(honest)
         if len(turn.items) > 1 and not (turn.changed or turn.over) and _ASKS_WHICH.search(turn.reply):
             turn.wait_for_answer([line["name"] for line in turn.items])  # or the total would follow its question
+        if turn.said.quantity and not (turn.changed or turn.over) and turn.reply.rstrip().endswith("?"):
+            turn.wait_for_answer([])  # or "Place this order?" for the old number would follow its question
         return None
 
     async def _do(self, turn: Turn, use: ToolUse) -> str:
@@ -262,6 +275,9 @@ def _as_read_by_code(turn: Turn, tool: str, args: dict[str, Any]) -> dict[str, A
         query = str(args.get("query") or "")
         if not (name.lower() in query.lower() or any(trace.tool == tool for trace in turn.tools)):
             return args | {"query": f"{query} from {name}".strip()}
+    if tool == "add_to_cart" and not said.quantity and len(turn.items) == 1 and is_swap(turn):
+        had = turn.items[0]["quantity"]  # the new dish takes the place of the old one, never with more portions
+        return args | {"quantity": min(int(args.get("quantity") or 1), had)}
     if not said.quantity or said.counts_several or turn.just_asked or names_several_dishes(turn):
         return args
     if tool == "add_to_cart" and said.quantity_is in ("count", "add") and not turn.changed:

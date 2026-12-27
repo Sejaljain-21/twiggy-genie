@@ -49,9 +49,6 @@ class Question(BaseModel):
     swaps: bool = False
     """open: about a swap of the only dish in the cart, so a yes needs no second question about the cart."""
 
-    asked_twice: bool = False
-    """offer: "Which one?" got a bare yes. Another yes takes the first dish, and the order is still shown before it."""
-
     lead_in: str = ""
     """What the answer goes on from. "Peanuts" after "What are you allergic to?" is an allergy, not a wish."""
 

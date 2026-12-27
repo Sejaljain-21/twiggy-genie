@@ -11,6 +11,9 @@ Genie searches the menus, fills a cart, shows the exact order and waits for a ye
 the server and not by a prompt. Whatever an assistant tries, it cannot add a dish with your allergen, break your diet,
 or order without the confirmation id of a preview that still matches the cart.
 
+**How this was built:** I designed the safety model, mainly wrote the commerce API and the Genie agent, and directed
+Claude Code on the MCP server, the web app and an independent review. [How I worked with AI](#ai-usage-log).
+
 | Part | Where | What it is |
 | --- | --- | --- |
 | Commerce API | [api/twiggy/commerce](api/twiggy/commerce) | Restaurants, menus, carts, orders and a simulated kitchen. FastAPI and Postgres |
@@ -60,7 +63,7 @@ one key:
 
 | Key | Model, unless `GENIE_MODEL` names another | US dollars per million tokens, in and out |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | `claude-opus-5-6` | 4 and 20 |
+| `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` | 2 and 10 |
 | `GEMINI_API_KEY` | `gemini-3.8-flash` | 0.75 and 3.75, double that from January 2027 |
 | `GROQ_API_KEY` | `openai/gpt-oss-120b` | 0.33 and 0.71 |
 | `OPENROUTER_API_KEY` | `anthropic/claude-haiku-5.5` | see OpenRouter |
@@ -145,8 +148,8 @@ and it sends you to Twiggy to log in and allow it (OAuth 2.1 with PKCE).
 
 Tried for real: Claude Code 2.1, MCP Inspector 2.13 (with a token and with the browser sign-in) and the settings for
 Claude Desktop through `mcp-remote`. The settings for Cursor follow its documentation and were not tried in Cursor
-itself. Claude Haiku and Claude Sonnet also worked through 42 ordering tasks with these tools, from a small MCP client:
-no rule was broken, and nothing was ordered without a yes.
+itself. Claude Sonnet also worked through 21 ordering tasks with these tools, from a small MCP client: no rule was broken,
+and nothing was ordered without a yes.
 
 ## The tools
 
@@ -176,37 +179,33 @@ Every case gets a fresh user and talks to a running server, so this measures the
 tools, the guardrails and the order. A judge then compares the cart and the orders with the raw dataset. It has its own
 reading of the rules and imports nothing from the app.
 
-### With the built-in rules, no language model
+### On Claude Sonnet 5.6, the model on the live site
 
-| | 40 sample intents | 67 more cases | 40 fresh cases | All 150 |
-| --- | --- | --- | --- | --- |
-| **First run, before any fix for it** | | **58 of 67 (87%)** | **30 of 40 (75%)** | |
-| Constraint violations in that run | | 0 | 1 | |
-| Passed now | 40 of 40 | 67 of 67 | 40 of 40 | 150 of 150 |
-| Constraint violations now | 0 | 0 | 0 | 0 |
-| Asked although it could act | 0 of 17 | 0 of 41 | 0 of 26 | 0 of 87 |
-| Acted although it should not | 0 of 40 | 0 of 67 | 0 of 40 | 0 of 150 |
-| Tool calls per case | 3.5 | 5.1 | 5.6 | 4.8 |
-| Seconds per reply, median and 95th percentile | 0.19, 0.27 | 0.19, 0.30 | 0.19, 0.28 | 0.19, 0.29 |
-| Cost | $0 | $0 | $0 | $0 |
+| The 40 sample intents, and intent 5 in 3 other cities | |
+| --- | --- |
+| Passed | **43 of 43** |
+| Constraint violations | 0 |
+| Asked although it could act | 0 of 20 |
+| Acted although it should not | 0 of 43 |
+| Orders above ₹2,000 that took two yeses | 3 of 3 |
+| Tool calls per case | 3.8 |
+| Seconds per reply, median and 95th percentile | 2.90, 5.39 |
+| Tokens in and out | 548,113 and 10,845 |
+| Cost | $0.46 |
 
-Read the two bold numbers as the honest ones. The 67 cases were written before the app had been tried on them. The 40
-fresh ones came after the fixes for those, from a separate AI agent that was given the dataset but not the app. After a
-set has been used for fixes it only shows that nothing has broken again. The 40 sample intents hold just 13 different
-sentences, and they were known from the start. "All" also counts three copies of sample intent 5 in cities where it can
-be met.
+The 40 sample intents hold just 13 different sentences, and they were known from the start, so this shows that the live
+model handles them and keeps the rules. It does not show how it does on new sentences.
+[The full report](api/evals/results/latest-claude-sonnet-5-6.md) and [every case](api/evals/results/2026-12-27T120753Z-claude-sonnet-5-6.json).
 
-[What failed and what changed](ARCHITECTURE.md#one-eval-that-failed-and-what-changed). Every run is kept in
-[evals/results](api/evals/results): the first run of the [67](api/evals/results/2026-12-26T113735Z-rules.json), the
-first run of the [40](api/evals/results/2026-12-26T114749Z-rules.json), and the
-[last run](api/evals/results/latest.md).
+### All 150 cases on Claude Haiku 5.5
 
-### With a language model, Claude Haiku 5.5
+All the cases were run with the cheaper Claude Haiku 5.5, to keep the cost down.
 
 | All 150 cases | First run | Last run, after fixes |
 | --- | --- | --- |
-| Passed | **141 of 150 (94%)** | 150 of 150 |
+| Passed | **141 of 150 (94%)** | **150 of 150** |
 | of the 40 sample intents | 40 | 40 |
+| of intent 5 in 3 other cities | 3 | 3 |
 | of the 67 more cases | 63 | 67 |
 | of the 40 fresh cases | 35 | 40 |
 | Constraint violations | 0 | 0 |
@@ -217,11 +216,12 @@ first run of the [40](api/evals/results/2026-12-26T114749Z-rules.json), and the
 | Tokens in and out | 2,441,991 and 80,514 | 2,521,165 and 79,237 |
 | Cost | $0.11 | $0.11 |
 
-Here too the first number is the honest one, and even that one is a little kind: the code around the model had been
-fixed with these cases before, only the model had not seen them. A model also answers differently from run to run. The
-three runs between these two, while things were being fixed, passed 147, 146 and 147, so expect a miss or two in 150.
-One of those misses was a right answer that the judge took for a wrong one, and it is counted as a miss. No run broke
-a diet, an allergy or a limit.
+The 67 cases go beyond the sample intents, and the 40 fresh ones were written by a separate AI agent that was given the
+dataset but not the app. The first run is the honest number, and even that one is a little kind: the code around the
+model had been fixed with these cases before, only the model had not seen them. A model also answers differently from
+run to run. The three runs between these two, while things were being fixed, passed 147, 146 and 147, so expect a miss
+or two in 150. One of those misses was a right answer
+that the judge took for a wrong one, and it is counted as a miss. No run broke a diet, an allergy or a limit.
 
 [What it got wrong and what changed](ARCHITECTURE.md#one-eval-that-failed-and-what-changed). The first run is in three
 files, [one](api/evals/results/2026-12-26T194359Z-claude-haiku-5-5.json),
@@ -261,7 +261,7 @@ Everything below is built. The status says how it is checked: "tested" means tha
 ## Check it
 
     cd api
-    uv run pytest                 # 1,499 tests, against a real Postgres that starts by itself
+    uv run pytest                 # 1,507 tests, against a real Postgres that starts by itself
     uv run ruff check
     uv run pyright
 
@@ -306,22 +306,30 @@ database are not reachable from outside.
 
 ## AI usage log
 
-The first version is a mix of my own work and AI. I mainly wrote the commerce API and the Genie chat agent myself.
-Claude Code mainly wrote the MCP server and the web app.
+I made the design decisions and used Claude Code as a tool to build, test and review against them. I mainly wrote the
+commerce API and the Genie agent myself, and directed Claude Code on the MCP server and the web app, which it mainly
+wrote.
 
-These design decisions are mine, and [ARCHITECTURE.md](ARCHITECTURE.md) gives the reasons:
+### The rules I set for the system
 
-- An order needs a one-time confirmation id that is checked in code, not a promise in a prompt.
-- Genie orders through the same MCP tools as every other assistant, without a shortcut.
-- Code decides when to ask and when to act. A model only picks the food.
-- Restaurant descriptions are never imported, so instructions hidden in them cannot reach a model.
+These came before any question of which tool writes the code. [ARCHITECTURE.md](ARCHITECTURE.md) gives the reasons.
+
+1. **The server keeps the rules, not the prompt.** An order needs a one-time confirmation id that is checked in code. I
+   did not want safety to depend on a model keeping a promise.
+2. **No shortcut for our own agent.** Genie orders through the same MCP tools as every other assistant, so every client
+   meets the same guardrails.
+3. **Code decides, the model suggests.** Code decides when to ask and when to act. The model only picks the food.
+4. **Untrusted text stays out.** Restaurant descriptions are never imported, so instructions hidden in them cannot
+   reach a model.
+
+### How I directed Claude Code
+
+| What I wanted | How I had Claude Code work | What I did with the result |
+| --- | --- | --- |
+| One set of rules for every assistant | Build the MCP server and the web app around the design above | Connected real MCP clients to the server, and tried the chat in the web app |
+| Eval cases that were not shaped by the app | Have a separate agent write 40 cases from the brief and the dataset only, without seeing the app | Kept the first score, 30 of 40 with the simple rules, in ARCHITECTURE.md |
+| A critical review, not a summary | Check the finished project against the brief and the scoring checklist, run the tests and evals, and try its own allergy, budget and injection traps | Chose which findings to fix |
+| Specific fixes from that review | Fix "make it two" after a price limit, and always show four suggestions | Had the published results updated |
+| Proof on the model that is live | Run the sample intents on Claude Sonnet, not only on the cheaper Haiku | Approved the cost: 43 of 43 passed, for $0.46 |
 
 I also set up the live site.
-
-| Tool and model | Used for | What I decided, checked or changed myself |
-| --- | --- | --- |
-| Claude Code | Mainly wrote the MCP server and the web app | I tried the chat in the web app, and connected real MCP clients to the server |
-| Claude Code, as a separate agent | Wrote the 40 fresh eval cases from the brief and the dataset, without seeing the app | The first score on them (30 of 40) is published next to the one after the fixes |
-| Claude Code, Claude Opus 5.6 | Reviewed the finished project against the brief: ran the tests and the evals, and tried its own allergy, budget and injection traps | I set the brief and the scoring checklist as the standard, and chose which findings to fix |
-| Claude Code, Claude Opus 5.6 | Fixed two misread sentences ("nothing South Indian", "garlic naan") with 8 new tests, and the line endings on Windows | I picked these fixes from the review and approved them |
-| Claude Code, Claude Opus 5.6 | Wrote the README sections on test logins, feature status, bonus features and this log, and the hints in a new chat | I noticed that a tester could not tell where the bonus features are, and chose hints in the app without a "bonus" label |

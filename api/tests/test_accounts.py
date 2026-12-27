@@ -330,3 +330,10 @@ async def test_nobody_sees_or_touches_what_belongs_to_another(new_person):
 async def test_nothing_works_without_logging_in(app, method, path):
     body = {"dish_id": "D2118", "confirmation_id": "x"}
     assert (await browser(app).request(method, path, json=body)).status_code == 401
+
+
+async def test_a_strict_diet_still_gets_four_suggestions(new_person):
+    someone = await new_person(diet="jain", allergens=("dairy", "gluten"))
+    ideas = (await someone.web.get("/api/suggestions")).json()["suggestions"]
+    assert len(ideas) == 4
+    assert len({idea["label"] for idea in ideas}) == 4

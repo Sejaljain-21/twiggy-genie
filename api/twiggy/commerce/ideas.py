@@ -46,10 +46,17 @@ async def suggest(db: AsyncSession, user: User, eater: Eater, weather: Weather |
         for u in await usual_dishes(db, user, eater)
         if u.can_order_now
     ][:1]
-    on_sale = {base_name(option.dish.name) for option in await orderable_now(db, user, eater)}
+    options = await orderable_now(db, user, eater)
+    on_sale = {base_name(option.dish.name) for option in options}
     fitting = [name for name in (*(_FITS[weather] if weather else ()), *_FITS[part]) if name.lower() in on_sale]
-    ideas += [Suggestion(label=name, prompt=name) for name in fitting]
-    return Suggestions(headline=f"{(weather or 'good').title()} {part} in {user.city}", suggestions=ideas[:4])
+    best = sorted(options, key=lambda option: (-option.dish.rating, option.dish.name))
+    fill = [base_name(option.dish.name).title() for option in best]  # for a diet that rules most of the list out
+    taken = {base_name(idea.prompt.removeprefix("My usual ").split(" from ")[0]) for idea in ideas}
+    for name in (*fitting, *fill):
+        if len(ideas) < 4 and base_name(name) not in taken:
+            taken.add(base_name(name))
+            ideas.append(Suggestion(label=name, prompt=name))
+    return Suggestions(headline=f"{(weather or 'good').title()} {part} in {user.city}", suggestions=ideas)
 
 
 def _part_of_day(hour: int) -> PartOfDay:

@@ -133,6 +133,35 @@ def swaps_the_only_dish(turn: Turn) -> bool:
     return bool(_ELSEWHERE.search(plain(turn.text)) or (edit and edit.kind == "swap"))
 
 
+def is_a_new_number_past_a_limit(turn: Turn) -> bool:
+    """ "Make it two" with one dish in the cart and a price limit from an earlier message. There is nothing to work
+    out, and a model that was told the limit asks about it and changes nothing."""
+    said, kept = turn.said, turn.memory
+    if len(turn.items) != 1 or turn.just_asked or not (kept.max_total or kept.max_each):
+        return False
+    if said.is_searchable or said.diet or said.avoid or said.avoid_other or said.without:
+        return False
+    edit = parse_edit(turn.text, said)
+    return edit is not None and edit.kind in ("set", "add", "double")
+
+
+def is_swap(turn: Turn) -> bool:
+    edit = parse_edit(turn.text, turn.said)
+    return edit is not None and edit.kind == "swap"
+
+
+def wants_another_from_this_menu(turn: Turn) -> bool:
+    """ "Swap the paneer for something less spicy": no dish is named, and the kitchen stays the same."""
+    if not turn.items or turn.said.quantity or _ELSEWHERE.search(plain(turn.text)):
+        return False
+    edit = parse_edit(turn.text, turn.said)
+    if edit is None or edit.kind not in ("swap", "compare"):
+        return False
+    new = read(edit.new)
+    heat = rf"\b(?:{_DIRECTION['milder']}|{_DIRECTION['spicier']})\b"
+    return not (new.dish_words or new.cuisine) and re.search(heat, edit.new) is not None
+
+
 async def edit_cart(turn: Turn) -> bool:
     """Does what the message wants changed. False if it is not about what is in the cart."""
     edit = parse_edit(turn.text, turn.said)
