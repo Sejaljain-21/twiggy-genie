@@ -1,0 +1,6 @@
+# The same line endings on every system. The linters expect LF, and Git on Windows would write CRLF.
+* text=auto eol=lf
+
+# Kept byte for byte: the dataset as it was given, and the eval runs as they were written.
+data/** -text
+api/evals/results/** -text
