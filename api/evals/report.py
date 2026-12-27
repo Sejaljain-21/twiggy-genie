@@ -104,7 +104,8 @@ def markdown(results: list[Result], about: dict[str, str]) -> str:
 
 
 def save(results: list[Result], planner: dict[str, str], broken: str | None, whole_set: bool) -> Path:
-    """Always writes the JSON file. latest.md is only replaced by a run that finished a whole set."""
+    """Always writes the JSON file. The latest report, one for the rules and one for each model, is only replaced by a
+    run that finished a whole set."""
     now = datetime.now(UTC)
     model = planner["name"] if planner["kind"] == "model" else "none"
     about = {
@@ -124,7 +125,8 @@ def save(results: list[Result], planner: dict[str, str], broken: str | None, who
     path = RESULTS / f"{now:%Y-%m-%dT%H%M%SZ}-{label}.json"
     path.write_text(json.dumps(content, ensure_ascii=False, indent=1), encoding="utf-8")
     if whole_set and not broken:
-        (RESULTS / "latest.md").write_text(markdown(results, about), encoding="utf-8")
+        latest = "latest.md" if label == "rules" else f"latest-{label}.md"
+        (RESULTS / latest).write_text(markdown(results, about), encoding="utf-8")
     return path
 
 

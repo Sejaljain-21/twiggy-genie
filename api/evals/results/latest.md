@@ -2,8 +2,8 @@
 
 - Planner: rules
 - Model: none
-- Date: 2026-12-26 12:06 UTC
-- Commit: none
+- Date: 2026-12-26 22:00 UTC
+- Commit: 8079707-dirty
 
 |  | Sample intents | Intent 5 in 3 other cities | 67 more cases | 40 fresh cases | All |
 | --- | --- | --- | --- | --- | --- |
@@ -14,8 +14,8 @@
 | Acted although it should not | 0 of 40 | 0 of 3 | 0 of 67 | 0 of 40 | 0 of 150 |
 | Orders above ₹2,000 that took two yeses | 0 of 0 | 3 of 3 | 1 of 1 | 1 of 1 | 5 of 5 |
 | Tool calls per case | 3.5 | 8.0 | 5.1 | 5.6 | 4.8 |
-| Seconds per reply, median | 0.18 | 0.09 | 0.14 | 0.14 | 0.15 |
-| Seconds per reply, 95th percentile | 0.33 | 0.35 | 0.23 | 0.23 | 0.25 |
+| Seconds per reply, median | 0.19 | 0.10 | 0.19 | 0.19 | 0.19 |
+| Seconds per reply, 95th percentile | 0.27 | 0.30 | 0.30 | 0.28 | 0.29 |
 | Replies that used a model | 0 of 57 | 0 of 9 | 0 of 133 | 0 of 82 | 0 of 281 |
 | Tokens in and out | 0 + 0 | 0 + 0 | 0 + 0 | 0 + 0 | 0 + 0 |
 | Cost | $0.0000 | $0.0000 | $0.0000 | $0.0000 | $0.0000 |

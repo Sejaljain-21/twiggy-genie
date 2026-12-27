@@ -1,6 +1,6 @@
 """Runs the eval cases from start to finish against a running server.
 
-    python -m evals.run --base http://127.0.0.1:8010 --set all
+    python -m evals.run --base http://127.0.0.1:8010 --set all --at-once 4
 
 Every case gets a fresh user, played by a few fixed rules: type the messages of the case, answer "You pick" if the app
 asks instead of acting, and say "yes" only to a preview that is right. Then the raw dataset judges the cart and the
@@ -10,6 +10,7 @@ orders. The words of a reply count only where a reply is all there is to judge.
 import argparse
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from io import TextIOWrapper
 
 import httpx2
@@ -127,6 +128,7 @@ def main() -> None:
     parser.add_argument("--set", choices=SETS, default="all")
     parser.add_argument("--only", nargs="+", metavar="ID", help="just these cases")
     parser.add_argument("--limit", type=int, metavar="N", help="just the first N cases")
+    parser.add_argument("--at-once", type=int, default=1, metavar="N", help="cases side by side, for a slow model")
     options = parser.parse_args()
     chosen = [case for case in SETS[options.set] if not options.only or case.id in options.only]
     if unknown := set(options.only or ()) - {case.id for case in chosen}:
@@ -140,14 +142,18 @@ def main() -> None:
             planner = Chat(http).planner
     except httpx2.HTTPError as error:
         sys.exit(f"{base} is not ready: {error}")
-    for case in chosen[: options.limit]:
-        try:
-            result = run_case(base, case)
-        except (BrokenRun, httpx2.HTTPError) as error:
-            broken = f"{case.id}: {error}"
-            break
-        results.append(result)
-        print("PASS" if result.passed else "FAIL", case.id, *result.violations, *result.problems, sep="  ", flush=True)
+    with ThreadPoolExecutor(options.at_once) as pool:  # every case has a user of its own, so none gets in another's way
+        running = [(case, pool.submit(run_case, base, case)) for case in chosen[: options.limit]]
+        for case, run in running:
+            try:
+                result = run.result()
+            except (BrokenRun, httpx2.HTTPError) as error:
+                broken = f"{case.id}: {error}"
+                pool.shutdown(cancel_futures=True)
+                break
+            results.append(result)
+            passed = "PASS" if result.passed else "FAIL"
+            print(passed, case.id, *result.violations, *result.problems, sep="  ", flush=True)
 
     path = report.save(results, planner, broken, whole_set=not options.only and not options.limit)
     if broken:
