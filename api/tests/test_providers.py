@@ -264,7 +264,7 @@ async def test_arguments_that_cannot_be_read(arguments):
     ("env", "name"),
     [
         ({}, None),
-        ({"anthropic_api_key": "k"}, "claude-opus-5-6"),
+        ({"anthropic_api_key": "k"}, "claude-sonnet-5-6"),
         ({"gemini_api_key": "k"}, "gemini-3.8-flash"),
         ({"anthropic_api_key": "k", "gemini_api_key": "k", "genie_model": "gemini"}, "gemini-3.8-flash"),
         ({"anthropic_api_key": "k", "genie_model": "anthropic/claude-haiku-5-5"}, "claude-haiku-5-5"),

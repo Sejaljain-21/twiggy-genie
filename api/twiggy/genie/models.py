@@ -91,7 +91,7 @@ def cost_or_more(usage: Usage) -> float:
 # ── Choosing one ────────────────────────────────────────────────────────────
 
 DEFAULTS = {
-    "anthropic": "claude-opus-5-6",
+    "anthropic": "claude-sonnet-5-6",
     "gemini": "gemini-3.8-flash",
     "groq": "openai/gpt-oss-120b",
     "openrouter": "anthropic/claude-haiku-5.5",

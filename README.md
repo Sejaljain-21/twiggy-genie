@@ -60,7 +60,7 @@ one key:
 
 | Key | Model, unless `GENIE_MODEL` names another | US dollars per million tokens, in and out |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | `claude-opus-5-6` | 4 and 20 |
+| `ANTHROPIC_API_KEY` | `claude-sonnet-5-6` | 2 and 10 |
 | `GEMINI_API_KEY` | `gemini-3.8-flash` | 0.75 and 3.75, double that from January 2027 |
 | `GROQ_API_KEY` | `openai/gpt-oss-120b` | 0.33 and 0.71 |
 | `OPENROUTER_API_KEY` | `anthropic/claude-haiku-5.5` | see OpenRouter |
@@ -300,6 +300,7 @@ I also set up the live site.
 | --- | --- | --- |
 | Claude Code | Mainly wrote the MCP server and the web app | I tried the chat in the web app, and connected real MCP clients to the server |
 | Claude Code, as a separate agent | Wrote the 40 fresh eval cases from the brief and the dataset, without seeing the app | The first score on them (30 of 40) is published next to the one after the fixes |
-| Claude Code, Claude Opus 5.6 | Reviewed the finished project against the brief: ran the tests and the evals, and tried its own allergy, budget and injection traps | I set the brief and the scoring checklist as the standard, and chose which findings to fix |
-| Claude Code, Claude Opus 5.6 | Fixed two misread sentences ("nothing South Indian", "garlic naan") with 8 new tests, and the line endings on Windows | I picked these fixes from the review and approved them |
-| Claude Code, Claude Opus 5.6 | Wrote the README sections on test logins, feature status, bonus features and this log, and the hints in a new chat | I noticed that a tester could not tell where the bonus features are, and chose hints in the app without a "bonus" label |
+| Claude Code | Reviewed the finished project against the brief: ran the tests and the evals, and tried its own allergy, budget and injection traps | I set the brief and the scoring checklist as the standard, and chose which findings to fix |
+| Claude Code | Fixed two misread sentences ("nothing South Indian", "garlic naan") with 8 new tests, and the line endings on Windows | I picked these fixes from the review and approved them |
+| Claude Code | Wrote the README sections on test logins, feature status, bonus features and this log, and the hints in a new chat | I noticed that a tester could not tell where the bonus features are, and chose hints in the app without a "bonus" label |
+| Claude Code, Claude Sonnet 5.6 | Rewrote the eval results section and made Sonnet the default model | I chose Sonnet, and to show only the language model runs |
