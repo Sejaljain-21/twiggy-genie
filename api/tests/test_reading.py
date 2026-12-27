@@ -259,7 +259,12 @@ VEG, NONVEG = {"diet": "veg"}, {"nonveg_wanted": True}
         ("spice level below 2", {"max_spice": 2}),
         (
             "one veg and one chicken biryani",
-            {"quantity": 1, "quantity_is": "count", "dish_words": ("veg", "chicken", "biryani")},
+            {
+                "quantity": 1,
+                "quantity_is": "count",
+                "counts_several": True,
+                "dish_words": ("veg", "chicken", "biryani"),
+            },
         ),
         ("veg chinese", {"diet": "veg", "cuisine": "Chinese"}),
         ("vegetarian dosa", {"dish_words": ("veg", "dosa")}),
@@ -482,9 +487,9 @@ def test_every_dish_can_be_asked_for_by_name(name: str) -> None:
 @pytest.mark.parametrize("text", ["9" * 60_000, "9" * 400 + " thousand", "₹" * 3_000, "no nuts and " * 90])
 def test_a_long_message_takes_no_time(text: str) -> None:
     """30,000 digits once kept the whole server busy for 15 seconds."""
-    before = time.perf_counter()
+    before = time.process_time()
     read(text, BENGALURU)
-    assert time.perf_counter() - before < 1
+    assert time.process_time() - before < 1
 
 
 anything = st.text(max_size=60) | st.lists(

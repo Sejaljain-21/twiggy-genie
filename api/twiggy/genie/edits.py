@@ -7,6 +7,7 @@ import re
 from dataclasses import replace
 from typing import Any
 
+from twiggy.domain.consent import answer
 from twiggy.domain.reading import TAKES_OUT_AN_INGREDIENT, Reading, read
 from twiggy.domain.words import DISH_NAMES, base_name, names_of, plain
 from twiggy.genie import lines
@@ -119,6 +120,17 @@ def parse_edit(text: str, said: Reading) -> Edit | None:
 
 
 # ── Doing ───────────────────────────────────────────────────────────────────
+
+
+def swaps_the_only_dish(turn: Turn) -> bool:
+    """ "Get me a biryani instead", with one dish in the cart. It may come from any restaurant, and there is nothing to
+    ask about, because the dish that goes is the one they no longer want."""
+    if len(turn.items) != 1 or not turn.said.dish_words:
+        return False
+    if turn.asked and turn.asked.swaps and (turn.said.you_choose or answer(turn.text) == "yes"):
+        return True  # "Should I swap it for the biryani?" - "you pick"
+    edit = parse_edit(turn.text, turn.said)
+    return bool(_ELSEWHERE.search(plain(turn.text)) or (edit and edit.kind == "swap"))
 
 
 async def edit_cart(turn: Turn) -> bool:

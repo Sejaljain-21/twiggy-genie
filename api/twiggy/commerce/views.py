@@ -64,6 +64,22 @@ class SearchView(Answer):
     alternatives: list[DishHit] = Field(description="Only when nothing matched: safe dishes that come close.")
 
 
+class ShopCard(RestaurantView):
+    """A restaurant in the list, before anyone has searched. All of this counts only what this person may eat."""
+
+    dishes_for_you: int
+    known_for: list[str]
+    price_from: int | None
+    eta_from: int | None
+    eta_to: int | None
+
+
+class NearbyView(BaseModel):
+    restaurants: list[ShopCard]
+    dishes: list[str]
+    filters: list[str]
+
+
 class MenuDish(DishView):
     can_order: bool
     blocked_by: list[str] = Field(description="Why this user cannot order it.")

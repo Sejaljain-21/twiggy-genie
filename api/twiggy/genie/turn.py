@@ -276,6 +276,12 @@ class Turn:
         """One question, and the turn is over. What was already said is kept for the answer. `about` is the dish that
         a bare yes adds, or takes out when that is the edit. `cancels` is the order that a bare yes cancels."""
         self.write(question)
+        self.wait_for_answer(options, edit, about, cancels, lead_in)
+
+    def wait_for_answer(
+        self, options: list[str], edit: Edit | None = None, about: str = "", cancels: str = "", lead_in: str = ""
+    ) -> None:
+        """The question is already in the reply."""
         self.card = ChoicesCard(options=options[:4]) if options else None
         self.memory.question = Question(
             kind="open", choices=options[:4], edit=edit, dish_id=about, cancels=cancels, lead_in=lead_in
@@ -363,7 +369,10 @@ class Turn:
             share = whole // (said.quantity or 1) if whole else None
             args["max_price"] = _lowest(args.get("max_price"), said.max_each or kept.max_each, share)
         elif tool in ("add_to_cart", "update_cart_item"):
-            args["max_total"] = _lowest(args.get("max_total"), self._limit_on_total(tool, args))
+            limit = self._limit_on_total(tool, args)
+            # A model repeats the limit it was told about, also when that one has just given way to "make it two".
+            is_the_old_one = self.asked_for_more and args.get("max_total") == kept.max_total
+            args["max_total"] = limit if is_the_old_one else _lowest(args.get("max_total"), limit)
         elif tool != "preview_order":
             return args
         args["max_eta_minutes"] = _lowest(args.get("max_eta_minutes"), kept.max_eta)

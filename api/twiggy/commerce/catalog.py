@@ -9,22 +9,34 @@ from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from difflib import get_close_matches
+from itertools import zip_longest
 from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager
 
-from twiggy.commerce.views import DishHit, DishView, MenuDish, MenuView, RestaurantHit, RestaurantView, SearchView
+from twiggy.commerce.views import (
+    DishHit,
+    DishView,
+    MenuDish,
+    MenuView,
+    NearbyView,
+    RestaurantHit,
+    RestaurantView,
+    SearchView,
+    ShopCard,
+)
 from twiggy.db.models import Dish, Restaurant, User
 from twiggy.domain.errors import Refusal
 from twiggy.domain.eta import distance_km, travel_minutes
 from twiggy.domain.labels import about, count
 from twiggy.domain.reading import Reading, read
 from twiggy.domain.safety import DIET_LABELS, Eater, allergen_label, problems, tighten
-from twiggy.domain.words import CUISINES, base_name, is_a_dish, names_of, plain
+from twiggy.domain.words import CUISINES, base_name, is_a_dish, kind_of, names_of, plain
 
 DISHES_PER_RESTAURANT = 4
+KNOWN_FOR = 3
 SortBy = Literal["rating", "price", "eta"]
 
 
@@ -296,6 +308,45 @@ def _similar(asked: str | None, shop_names: Iterable[str]) -> list[str]:
     return [by_lower[match] for match in get_close_matches((asked or "").lower(), by_lower, n=2, cutoff=0.55)]
 
 
+# ── The whole city ──────────────────────────────────────────────────────────
+
+
+async def nearby(db: AsyncSession, user: User, eater: Eater) -> NearbyView:
+    """Every restaurant that delivers here, the open ones first, and the dishes this person can get from them."""
+    shops: dict[str, tuple[ShopCard, list[Option]]] = {}
+    for dish in await _dishes_in(db, user.city):
+        option = option_for(dish, user)
+        if option.shop.id not in shops:
+            view = restaurant_view(option.shop, option.km).model_dump()
+            nothing = ShopCard(**view, dishes_for_you=0, known_for=[], price_from=None, eta_from=None, eta_to=None)
+            shops[option.shop.id] = nothing, []
+        if not problems(dish.facts, eater):
+            shops[option.shop.id][1].append(option)
+
+    kinds: dict[str, list[str]] = {}  # by cuisine, best rated first
+    for card, safe in shops.values():
+        if not safe:
+            continue
+        best_first = list(dict.fromkeys(kind_of(o.dish.name) for o in sorted(safe, key=lambda o: -o.dish.rating)))
+        card.dishes_for_you = len(safe)
+        card.known_for = best_first[:KNOWN_FOR]
+        card.price_from = min(o.dish.price for o in safe)
+        card.eta_from, card.eta_to = min(o.eta for o in safe), max(o.eta for o in safe)
+        if card.is_open:
+            kinds.setdefault(card.cuisine, []).extend(best_first)
+
+    # One of each cuisine in turn, so that the row does not start with five kinds of biryani.
+    in_turn = zip_longest(*(dict.fromkeys(names) for names in kinds.values()))
+    return NearbyView(
+        restaurants=sorted(
+            (card for card, _ in shops.values()),
+            key=lambda card: (not card.is_open, not card.dishes_for_you, -card.rating, card.distance_km),
+        ),
+        dishes=[name for names in in_turn for name in names if name],
+        filters=_rules_of(eater),
+    )
+
+
 # ── Menus ───────────────────────────────────────────────────────────────────
 
 
@@ -409,10 +460,16 @@ def _what(said: Reading, wants: Wants) -> str:
     return f"{wants.cuisine} food" if wants.cuisine else "food"
 
 
+def _rules_of(eater: Eater) -> list[str]:
+    return [
+        *([] if eater.diet == "nonveg" else [f"{DIET_LABELS[eater.diet]} only"]),
+        *(f"no {allergen_label(a)}" for a in sorted(eater.avoid)),
+        *(f"no {word} (checked by name, the menus do not label it)" for word in sorted(eater.avoid_other)),
+    ]
+
+
 def _describe(eater: Eater, said: Reading, wants: Wants) -> list[str]:
-    parts = [] if eater.diet == "nonveg" else [f"{DIET_LABELS[eater.diet]} only"]
-    parts += [f"no {allergen_label(a)}" for a in sorted(eater.avoid)]
-    parts += [f"no {word} (checked by name, the menus do not label it)" for word in sorted(eater.avoid_other)]
+    parts = _rules_of(eater)
     parts += [f"without {word}" for word in sorted(said.without | said.without_cuisines)]
     parts += [f"named {' '.join(said.dish_words)}"] if said.dish_words else []
     parts += [f"from {_join(said.restaurants)}"] if said.restaurants else []

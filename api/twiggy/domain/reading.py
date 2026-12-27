@@ -67,6 +67,8 @@ class Reading:
     """A restaurant that was named but does not exist here."""
     quantity: int | None = None
     quantity_is: QuantityIs | None = None
+    counts_several: bool = False
+    """ "One biryani for 4 people", "2 dosas and 1 idli": the quantity is only one of the counts in it."""
     dish_words: tuple[str, ...] = ()
     not_sold: tuple[str, ...] = ()
     """Food that no menu has, such as pizza."""
@@ -174,6 +176,7 @@ def read(text: str, restaurant_names: Sequence[str] = ()) -> Reading:
         name for name, cuisine in _CUISINES.items() if any(message.take_all(p) for p in _not_wanted(cuisine))
     }
     min_spice, max_spice = _spice(message)
+    counts = re.findall(r"(?<![₹\d.])\b\d{1,3}\b", message.left)
     quantity, quantity_is = _quantity(message)
     asks_how_long = bool(message.take_all(_HOW_LONG))
     facts = Reading(
@@ -196,6 +199,7 @@ def read(text: str, restaurant_names: Sequence[str] = ()) -> Reading:
         restaurant_asked=restaurant_asked,
         quantity=quantity,
         quantity_is=quantity_is,
+        counts_several=quantity_is in ("count", "add") and len(counts) > 1,  # "2, no, 3" is one
         wants_cancel=bool(message.take_all(r"\bcancel\b(?: (?:my|the|this|that|it|kar do|karo|kar dijiye|order)\b)*")),
         wants_cart=bool(message.take_all(_CART)),
         asks_about_food=asks_about_food,

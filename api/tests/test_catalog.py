@@ -61,6 +61,44 @@ async def test_a_search_finds_exactly_what_the_data_has(new_person, restaurants,
             assert dish["eta_minutes"] == eta(raw, restaurants[shop["restaurant_id"]])
 
 
+@pytest.mark.parametrize("city", CITIES)
+async def test_the_list_of_restaurants_is_the_one_in_the_data(new_person, restaurants, dishes, city):
+    someone = await new_person("eggetarian", ("peanut",), city)
+    shown = (await someone.web.get("/api/nearby")).json()
+    assert {r["restaurant_id"] for r in shown["restaurants"]} == {
+        i for i, r in restaurants.items() if r["city"] == city
+    }
+    is_open = [r["is_open"] for r in shown["restaurants"]]
+    assert is_open == sorted(is_open, reverse=True)
+
+    on_sale = set()
+    for card in shown["restaurants"]:
+        shop = restaurants[card["restaurant_id"]]
+        safe = [
+            d for d in dishes.values() if d["restaurant_id"] == shop["id"] and may_eat(d, "eggetarian", ("peanut",))
+        ]
+        assert card["is_open"] == shop["is_open"]
+        assert card["dishes_for_you"] == len(safe)
+        assert card["price_from"] == min((d["price"] for d in safe), default=None)
+        assert card["eta_from"] == min((eta(d, shop) for d in safe), default=None)
+        assert card["eta_to"] == max((eta(d, shop) for d in safe), default=None)
+        names = {d["name"].split(" (")[0] for d in safe}
+        assert set(card["known_for"]) <= names
+        assert len(card["known_for"]) == min(3, len(names))
+        on_sale |= names if shop["is_open"] else set()
+    assert sorted(shown["dishes"]) == sorted(on_sale)
+
+
+async def test_the_list_keeps_the_profile_and_tightens_for_veg_only(new_person):
+    someone = await new_person("nonveg", ("dairy",), "Bengaluru")
+    everything = (await someone.web.get("/api/nearby")).json()
+    veg = (await someone.web.get("/api/nearby", params={"veg_only": True})).json()
+    assert everything["filters"] == ["no dairy"]
+    assert veg["filters"] == ["Vegetarian only", "no dairy"]
+    assert "Chicken Kathi Roll" in everything["dishes"]
+    assert not any("Chicken" in name for name in veg["dishes"])
+
+
 async def test_veg_only_counts_next_to_a_looser_diet(new_person):
     someone = await new_person("nonveg")
     found = await someone.use("search_restaurants", veg_only=True, diet="nonveg")

@@ -365,6 +365,11 @@ def names_of(dish_name: str, veg_type: str) -> set[str]:
     return {*plain(dish_name).split(), *(["veg"] if veg_type == "veg" else [])}
 
 
+def kind_of(dish_name: str) -> str:
+    """As the menu writes it, without anything in brackets: "Veg Thali (Coastal) (Large)" is a "Veg Thali"."""
+    return dish_name.split(" (")[0]
+
+
 def base_name(dish_name: str) -> str:
     """Without the size: "Masala Dosa (Large)" and "Masala Dosa (Combo)" are the same dish."""
     return plain(re.sub(r"\((Regular|Large|Combo|Special)\)", "", dish_name))

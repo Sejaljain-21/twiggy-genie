@@ -46,6 +46,9 @@ class Question(BaseModel):
     refused: str = ""
     """offer: why the dish they wanted cannot be had. "Add it anyway" hears it again."""
 
+    swaps: bool = False
+    """open: about a swap of the only dish in the cart, so a yes needs no second question about the cart."""
+
     asked_twice: bool = False
     """offer: "Which one?" got a bare yes. Another yes takes the first dish, and the order is still shown before it."""
 

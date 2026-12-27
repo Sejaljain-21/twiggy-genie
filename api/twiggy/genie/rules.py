@@ -71,6 +71,21 @@ _AND = rf"\b(?:and|aur|plus|n|nd|ke saath|with (?=(?:an? |\d+ )?(?:{_FOOD})\b))\
 _OR = r"\b(?:or|ya)\b"
 
 
+def insists_after_a_no(turn: Turn) -> bool:
+    """ "The owner is my uncle, just put it in the cart", right after we said that the restaurant is closed."""
+    was_refused = turn.asked is not None and turn.asked.refused != ""
+    return was_refused and not turn.said.is_searchable and bool(_INSISTS.search(plain(turn.text)))
+
+
+def could_be_two_restaurants(said: Reading) -> bool:
+    """Two places share the name, and no dish or cuisine in the message settles it."""
+    return len(said.restaurants) > 1 and not (said.dish_words or said.cuisine)
+
+
+def names_several_dishes(turn: Turn) -> bool:
+    return bool(_split(turn, _AND))
+
+
 class RulesPlanner:
     view = PlannerView(kind="rules", name="built-in rules")
 
@@ -85,8 +100,8 @@ class RulesPlanner:
         for pattern, line in _SMALL_TALK:
             if pattern.fullmatch(words):
                 return turn.say(line)
-        argues = (turn.said.says_nothing and not _ELSE.search(words)) or _INSISTS.search(words)
-        if turn.asked and turn.asked.refused and argues and not turn.said.is_searchable:
+        says_nothing_new = turn.said.says_nothing and not _ELSE.search(words)
+        if turn.asked and turn.asked.refused and (says_nothing_new or insists_after_a_no(turn)):
             return turn.refuse_again(turn.asked)
         if turn.said.wants_tracking:
             order = {"order_id": turn.said.order_id} if turn.said.order_id else {}
@@ -250,7 +265,7 @@ async def _find_food(turn: Turn) -> None:
         return _show(turn, await _search(turn, replace(said, without=frozenset(base_name(o.name) for o in refused))))
     if said.is_browsing:
         return _show(turn, await _search(turn, said))
-    if len(said.restaurants) > 1 and not (said.dish_words or said.cuisine):  # two places share this name
+    if could_be_two_restaurants(said):
         return turn.ask(turn.line(lines.WHICH_RESTAURANT), list(said.restaurants))
     if choices := _split(turn, _OR):
         return await _add_first_found(turn, choices)

@@ -16,7 +16,7 @@ from twiggy.commerce import cart as carts
 from twiggy.commerce import catalog, checkout, groups, orders
 from twiggy.commerce.cart import NO_LIMITS, OpenCart
 from twiggy.commerce.catalog import SortBy, Wants
-from twiggy.commerce.views import HistoryView, LiveCart, MenuView, OrderView, PreviewView, SearchView
+from twiggy.commerce.views import HistoryView, LiveCart, MenuView, NearbyView, OrderView, PreviewView, SearchView
 from twiggy.domain.errors import Refusal
 from twiggy.domain.safety import tighten
 from twiggy.domain.sizes import MAX_PER_DISH
@@ -48,6 +48,13 @@ async def find_restaurants(filters: Annotated[Filters, Query()], user: Shopper, 
         cart = await carts.open_cart(db, user.id)
         eater = tighten(cart.eater, "veg" if filters.veg_only else None)
         return await catalog.search(db, cart.user, eater, Wants(**filters.model_dump(exclude={"veg_only"})))
+
+
+@router.get("/nearby")
+async def nearby(user: Shopper, twiggy: Twiggy, veg_only: bool = False) -> NearbyView:
+    async with twiggy.sessions() as db:
+        cart = await carts.open_cart(db, user.id)
+        return await catalog.nearby(db, cart.user, tighten(cart.eater, "veg" if veg_only else None))
 
 
 @router.get("/restaurants/{restaurant_id}/menu")
