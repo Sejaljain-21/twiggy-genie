@@ -146,10 +146,18 @@ The "Connect" page of the web app makes a token and shows finished settings for 
 A server with an https address needs no token at all. Paste `https://<your-host>/mcp` as a custom connector in Claude,
 and it sends you to Twiggy to log in and allow it (OAuth 2.1 with PKCE).
 
-Tried for real: Claude Code 2.1, MCP Inspector 2.13 (with a token and with the browser sign-in) and the settings for
-Claude Desktop through `mcp-remote`. The settings for Cursor follow its documentation and were not tried in Cursor
-itself. Claude Sonnet also worked through 21 ordering tasks with these tools, from a small MCP client: no rule was broken,
-and nothing was ordered without a yes.
+Tried for real: Claude Code 2.1, MCP Inspector 2.13 (with a token and with the browser sign-in), the settings for Claude
+Desktop through `mcp-remote`, and the live site as a custom connector in the Claude desktop app. The settings for Cursor
+follow its documentation and were not tried in Cursor itself. Claude Sonnet also worked through 21 ordering tasks with
+these tools, from a small MCP client: no rule was broken, and nothing was ordered without a yes.
+
+An order on the live site from the Claude desktop app, with Claude Sonnet 5.6. First the preview, with nothing ordered:
+
+![Claude shows the preview of a Mysore Masala Dosa for ₹272 and asks whether to place the order](docs/images/claude-desktop-preview.png)
+
+Then the order, only after the yes:
+
+![After "Yes, place it", Claude places the order and shows its number, ORD-5XVPF5QY](docs/images/claude-desktop-order.png)
 
 ## The tools
 
