@@ -14,7 +14,7 @@ from twiggy.domain.places import INDIA
 from twiggy.domain.safety import DIET_LABELS, allergen_label
 from twiggy.domain.words import names_of
 from twiggy.genie import lines
-from twiggy.genie.edits import swaps_the_only_dish
+from twiggy.genie.edits import edit_cart, is_swap, swaps_the_only_dish, wants_another_from_this_menu
 from twiggy.genie.models import Model, ModelFailed, Role, ToolSpec, ToolUse
 from twiggy.genie.rules import (
     RulesPlanner,
@@ -135,6 +135,8 @@ class ModelPlanner:
             return turn.refuse_again(turn.asked)
         if could_be_two_restaurants(turn.said) and not (turn.just_asked or turn.said.asks_about_restaurant):
             return turn.ask(turn.line(lines.WHICH_RESTAURANT), list(turn.said.restaurants))
+        if wants_another_from_this_menu(turn) and await edit_cart(turn):  # a model may look in another kitchen
+            return None
         tools = [t for t in _OWN_TOOLS if t.name != "ask_user" or not turn.just_asked]
         tools += [
             ToolSpec(tool.name, tool.description or "", tool.input_schema)
@@ -262,6 +264,9 @@ def _as_read_by_code(turn: Turn, tool: str, args: dict[str, Any]) -> dict[str, A
         query = str(args.get("query") or "")
         if not (name.lower() in query.lower() or any(trace.tool == tool for trace in turn.tools)):
             return args | {"query": f"{query} from {name}".strip()}
+    if tool == "add_to_cart" and not said.quantity and len(turn.items) == 1 and is_swap(turn):
+        had = turn.items[0]["quantity"]  # the new dish takes the place of the old one, never with more portions
+        return args | {"quantity": min(int(args.get("quantity") or 1), had)}
     if not said.quantity or said.counts_several or turn.just_asked or names_several_dishes(turn):
         return args
     if tool == "add_to_cart" and said.quantity_is in ("count", "add") and not turn.changed:

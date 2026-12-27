@@ -210,7 +210,7 @@ class Turn:
                 await self._add_and_show(asked.dish_id, asked.quantity, start_again=True)
             case _, "replace":
                 await self._show_cart_or_ask(lines.CART_STAYS)
-            case "yes", "offer" if len(self.memory.offered) > 1 and not (asked and asked.asked_twice):
+            case "yes", "offer" if len(self.memory.offered) > 1:  # a yes never chooses between dishes
                 assert asked is not None
                 self.which_offer(asked)
             case "yes", "offer":
@@ -258,9 +258,11 @@ class Turn:
             return await self._call(tool, args | {"replace_cart": True})
         if result.error == "OTHER_RESTAURANT_IN_CART":
             dish = self.seen.get(args["dish_id"], {})
-            self.say(lines.START_AGAIN, current=result.body["cart_restaurant"], dish=dish.get("name", "the new dish"))
+            portions = int(args.get("quantity") or 1)  # the shop has checked it
+            name = lines.portions(dish.get("name", "the new dish"), portions)
+            self.say(lines.START_AGAIN, current=result.body["cart_restaurant"], dish=name)
             self.card = ChoicesCard(options=["Yes", "No"])
-            self.memory.question = Question(kind="replace", dish_id=args["dish_id"], quantity=args.get("quantity") or 1)
+            self.memory.question = Question(kind="replace", dish_id=args["dish_id"], quantity=portions)
             self.over = True
         return result
 
@@ -609,7 +611,7 @@ class Turn:
     def which_offer(self, asked: Question) -> None:
         self.say(lines.WHICH_ONE)
         self.card = ChoicesCard(options=[f"{o.name} from {o.restaurant_name}" for o in self.memory.offered])
-        self.memory.question = asked.model_copy(update={"asked_twice": True})
+        self.memory.question = asked
 
     # ── Tool calls ──────────────────────────────────────────────────────────
 

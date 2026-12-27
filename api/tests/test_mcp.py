@@ -132,6 +132,14 @@ async def test_small_slips_are_understood(new_person):
     assert cart["order_rules"]["avoid"] == ["dairy", "peanut"]
 
 
+async def test_other_names_for_our_arguments_are_understood(new_person):
+    someone = await new_person()
+    found = await someone.use("search_restaurants", q="masala dosa", price=300, max_eta=60, limit=20)
+    assert found["restaurants"]
+    cart = await someone.use("add_to_cart", item_id="D2118")
+    assert cart["item_count"] == 1
+
+
 async def test_an_argument_that_sounds_like_a_limit_is_not_dropped_in_silence(new_person):
     someone = await new_person()
     for name in ("no_allergens", "dietary", "price_max", "no_peanuts", "noNuts", "dairy_free", "deliveryTime", "eta"):

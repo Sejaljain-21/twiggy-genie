@@ -221,6 +221,9 @@ class EvalProfile(BaseModel):
             return sent
         if "allergies" in sent:
             sent = {"allergens": sent["allergies"]} | sent
+        for other in ("max_budget", "default_budget"):
+            if other in sent:
+                sent = {"budget": sent[other]} | sent
         others = " ".join(sent.keys() - cls.model_fields.keys()).lower()
         no_allergens = "allergens" not in sent and re.search(r"allerg|avoid|exclu", others)
         no_diet = "diet" not in sent and re.search(r"diet|veg|jain", others)

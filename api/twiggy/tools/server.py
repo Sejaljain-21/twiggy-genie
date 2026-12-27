@@ -91,6 +91,29 @@ def current_user() -> UUID:
     return UUID(token.subject)
 
 
+_OTHER_NAMES = {
+    "q": "query",
+    "veg": "veg_only",
+    "price": "max_price",
+    "rating": "min_rating",
+    "max_eta": "max_eta_minutes",
+    "item_id": "dish_id",
+    "dishId": "dish_id",
+    "restaurantId": "restaurant_id",
+}
+
+
+def understood(given: dict[str, Any], takes: dict[str, Any]) -> dict[str, Any]:
+    """Clients name things their own way. A name that can only mean one of ours is read as it."""
+    for other, name in _OTHER_NAMES.items():
+        if other in given and other not in takes and name in takes and name not in given:
+            given[name] = given.pop(other)
+    most = takes.get("limit", {}).get("maximum")
+    if most and isinstance(given.get("limit"), int):
+        given["limit"] = min(given["limit"], most)
+    return given
+
+
 class TwiggyMCP(MCPServer):
     def __init__(self, sessions: Sessions, settings: Settings) -> None:
         super().__init__(
@@ -120,6 +143,7 @@ class TwiggyMCP(MCPServer):
             if tool is None:
                 raise Refusal("NOT_FOUND", f"There is no tool called {name[:40]}.")
             given = {key: value for key, value in arguments.items() if value is not None and value != ""}
+            given = understood(given, tool.parameters["properties"])
             refuse_lost_wishes(given, tool.parameters["properties"])
             result = await super().call_tool(name, given, context)
             message = result.structured_content["message"] if isinstance(result, CallToolResult) else ""

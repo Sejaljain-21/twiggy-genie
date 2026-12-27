@@ -239,7 +239,7 @@ Everything below is built. The status says how it is checked: "tested" means tha
 ## Check it
 
     cd api
-    uv run pytest                 # 1,499 tests, against a real Postgres that starts by itself
+    uv run pytest                 # 1,504 tests, against a real Postgres that starts by itself
     uv run ruff check
     uv run pyright
 
@@ -301,6 +301,3 @@ I also set up the live site.
 | Claude Code | Mainly wrote the MCP server and the web app | I tried the chat in the web app, and connected real MCP clients to the server |
 | Claude Code, as a separate agent | Wrote the 40 fresh eval cases from the brief and the dataset, without seeing the app | The first score on them (30 of 40) is published next to the one after the fixes |
 | Claude Code | Reviewed the finished project against the brief: ran the tests and the evals, and tried its own allergy, budget and injection traps | I set the brief and the scoring checklist as the standard, and chose which findings to fix |
-| Claude Code | Fixed two misread sentences ("nothing South Indian", "garlic naan") with 8 new tests, and the line endings on Windows | I picked these fixes from the review and approved them |
-| Claude Code | Wrote the README sections on test logins, feature status, bonus features and this log, and the hints in a new chat | I noticed that a tester could not tell where the bonus features are, and chose hints in the app without a "bonus" label |
-| Claude Code, Claude Sonnet 5.6 | Rewrote the eval results section and made Sonnet the default model | I chose Sonnet, and to show only the language model runs |

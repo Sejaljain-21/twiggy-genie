@@ -480,6 +480,15 @@ async def test_a_pick_that_fits_two_dishes_is_asked_about(new_person):
     assert await someone.cart() == {}
 
 
+async def test_yes_never_chooses_between_dishes(new_person):
+    someone = await new_person()
+    await someone.say("show me some dosas")
+    for _ in range(3):
+        reply = await someone.say("yes")
+        assert "Which one?" in reply.text
+    assert await someone.cart() == {}
+
+
 async def test_a_yes_to_a_cancel_question_cancels(new_person):
     """It once put the dish back in the cart."""
     someone = await new_person()

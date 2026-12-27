@@ -138,7 +138,7 @@ def add_shop_tools(
         """Add portions of a dish, on top of any already in the cart. To set an exact number, use update_cart_item.
 
         Refused, with nothing changed, if the dish breaks the user's diet or allergies or a limit given here. A cart
-        holds one restaurant's food. Use replace_cart to empty it first, and only if the user agreed to that.
+        holds one restaurant's food. For a dish from another, replace_cart empties it first, if the user agreed to that.
         """
         said = limits(diet, exclude_allergens, max_total, max_eta_minutes)
         async with carts.keeping_rules(sessions, current_user(), said) as db:

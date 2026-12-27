@@ -133,6 +133,23 @@ def swaps_the_only_dish(turn: Turn) -> bool:
     return bool(_ELSEWHERE.search(plain(turn.text)) or (edit and edit.kind == "swap"))
 
 
+def is_swap(turn: Turn) -> bool:
+    edit = parse_edit(turn.text, turn.said)
+    return edit is not None and edit.kind == "swap"
+
+
+def wants_another_from_this_menu(turn: Turn) -> bool:
+    """ "Swap the paneer for something less spicy": no dish is named, and the kitchen stays the same."""
+    if not turn.items or turn.said.quantity or _ELSEWHERE.search(plain(turn.text)):
+        return False
+    edit = parse_edit(turn.text, turn.said)
+    if edit is None or edit.kind not in ("swap", "compare"):
+        return False
+    new = read(edit.new)
+    heat = rf"\b(?:{_DIRECTION['milder']}|{_DIRECTION['spicier']})\b"
+    return not (new.dish_words or new.cuisine) and re.search(heat, edit.new) is not None
+
+
 async def edit_cart(turn: Turn) -> bool:
     """Does what the message wants changed. False if it is not about what is in the cart."""
     edit = parse_edit(turn.text, turn.said)
