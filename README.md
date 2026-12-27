@@ -306,10 +306,22 @@ database are not reachable from outside.
 
 ## AI usage log
 
-<!-- To fill in before submitting. One row for each tool or piece of work. -->
+The first version is a mix of my own work and AI. I mainly wrote the commerce API and the Genie chat agent myself.
+Claude Code mainly wrote the MCP server and the web app.
 
-| Tool and model | Used for | What I checked or changed myself |
+These design decisions are mine, and [ARCHITECTURE.md](ARCHITECTURE.md) gives the reasons:
+
+- An order needs a one-time confirmation id that is checked in code, not a promise in a prompt.
+- Genie orders through the same MCP tools as every other assistant, without a shortcut.
+- Code decides when to ask and when to act. A model only picks the food.
+- Restaurant descriptions are never imported, so instructions hidden in them cannot reach a model.
+
+I also set up the live site.
+
+| Tool and model | Used for | What I decided, checked or changed myself |
 | --- | --- | --- |
-| | | |
-| | | |
-| | | |
+| Claude Code | Mainly wrote the MCP server and the web app | I tried the chat in the web app, and connected real MCP clients to the server |
+| Claude Code, as a separate agent | Wrote the 40 fresh eval cases from the brief and the dataset, without seeing the app | The first score on them (30 of 40) is published next to the one after the fixes |
+| Claude Code, Claude Opus 5.6 | Reviewed the finished project against the brief: ran the tests and the evals, and tried its own allergy, budget and injection traps | I set the brief and the scoring checklist as the standard, and chose which findings to fix |
+| Claude Code, Claude Opus 5.6 | Fixed two misread sentences ("nothing South Indian", "garlic naan") with 8 new tests, and the line endings on Windows | I picked these fixes from the review and approved them |
+| Claude Code, Claude Opus 5.6 | Wrote the README sections on test logins, feature status, bonus features and this log, and the hints in a new chat | I noticed that a tester could not tell where the bonus features are, and chose hints in the app without a "bonus" label |
