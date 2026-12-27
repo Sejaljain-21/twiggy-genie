@@ -21,6 +21,17 @@ or order without the confirmation id of a preview that still matches the cart.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how it works and why.
 
+## Try the bonus features
+
+All four are in the live app. Press "Try the demo" first.
+
+| Bonus | How to try it |
+| --- | --- |
+| Voice, in and out | In the chat, press the microphone and talk, in English or Hindi. "Read aloud" below the message box speaks the answers. The microphone shows only in browsers with speech recognition, such as Chrome |
+| Hinglish | Type "kuch teekha mangwa do, 300 ke andar", and then "haan kar do" to order it |
+| Group orders | Put a dish in the cart, press "Order with friends" under it and open the link in a private window. The friend adds dishes without an account |
+| Suggestions by time and weather | Open a new chat. The ideas above the message box follow the time of day and the weather in your city |
+
 ## Run it
 
 With Docker:
