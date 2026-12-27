@@ -1,87 +1,124 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { clock, day } from "@/lib/format";
 import { call } from "@/lib/request";
-import type { PastChat } from "@/lib/types";
+import type { Chat, PastChat } from "@/lib/types";
 import { ErrorNote } from "./controls";
 import { Icon } from "./icons";
 
-// Render it to open it. The list is read each time, so it is never old.
-export function PastChats({
-  openId,
-  onPick,
-  onClose,
-}: {
-  openId: string;
-  onPick: (chatId: string) => void;
-  onClose: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [chats, setChats] = useState<PastChat[] | null>(null);
+// The list is read again after every answer, because that moves a chat to the
+// top, and the first message of a new one puts it on the list.
+export function usePastChats(initial: PastChat[], { chat_id, messages }: Chat) {
+  const [chats, setChats] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const lastId = messages.at(-1)?.id;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another chat can be as long as this one
   useEffect(() => {
-    dialog.current?.showModal();
-    call<{ chats: PastChat[] }>("GET", "/api/chat/history")
-      .then((found) => setChats(found.chats))
-      .catch((problem: Error) => setError(problem.message));
-  }, []);
+    if (lastId === 0) return; // still being written
+    let isOld = false;
+    call<{ chats: PastChat[] }>("GET", "/api/chat/history").then(
+      (found) => {
+        if (isOld) return;
+        setChats(found.chats);
+        setError(null);
+      },
+      (problem: Error) => !isOld && setError(problem.message),
+    );
+    return () => {
+      isOld = true;
+    };
+  }, [chat_id, lastId]);
 
-  function pick(chatId: string) {
-    dialog.current?.close();
-    if (chatId !== openId) onPick(chatId);
-  }
+  return { chats, error };
+}
 
+// Beside the chat on a wide screen, and in a drawer on a small one.
+export function PastChats({
+  chats,
+  error,
+  openId,
+  busy,
+  onPick,
+  onNew,
+}: {
+  chats: PastChat[];
+  error: string | null;
+  openId: string;
+  busy: boolean;
+  onPick: (chatId: string) => void;
+  onNew: (() => void) | null;
+}) {
   return (
-    <dialog
-      ref={dialog}
-      className="dialog"
-      aria-labelledby="past-chats-title"
-      onClose={onClose}
-    >
-      <div className="flex items-center justify-between">
-        <h2 id="past-chats-title" className="text-xl font-bold">
-          Past chats
-        </h2>
-        <button
-          type="button"
-          aria-label="Close"
-          className="-mr-3 grid size-11 place-items-center"
-          onClick={() => dialog.current?.close()}
-        >
-          <Icon name="close" />
-        </button>
-      </div>
-      <div className="mt-2 min-h-24">
+    <>
+      <button
+        type="button"
+        className="btn btn-plain mx-3 mt-3 justify-start px-3"
+        disabled={busy || !onNew}
+        onClick={() => onNew?.()}
+      >
+        <Icon name="plus" />
+        New chat
+      </button>
+      <h2 className="mx-3 mt-4 flex items-center gap-2 px-3 pb-1 text-sm font-semibold text-soft">
+        <Icon name="history" />
+        Past chats
+      </h2>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 [scrollbar-width:thin]">
         <ErrorNote>{error}</ErrorNote>
-        {!chats && !error && <p className="text-soft">Loading</p>}
-        {chats?.length === 0 && (
-          <p className="text-soft">
+        {chats.length === 0 && !error && (
+          <p className="px-3 py-2 text-sm text-soft">
             Nothing yet. A chat is listed here after your first message.
           </p>
         )}
-        <ul className="-mx-2 max-h-[60dvh] overflow-y-auto [scrollbar-width:thin]">
-          {chats?.map(({ chat_id, title, said_at }) => (
+        <ul className="grid gap-0.5">
+          {chats.map(({ chat_id, title, said_at }) => (
             <li key={chat_id}>
               <button
                 type="button"
                 aria-current={chat_id === openId || undefined}
-                className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-steel aria-[current=true]:bg-steel"
-                onClick={() => pick(chat_id)}
+                disabled={busy}
+                className="w-full rounded-lg px-3 py-2 text-left leading-snug hover:bg-steel aria-[current=true]:bg-steel"
+                onClick={() => onPick(chat_id)}
               >
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {title}
-                </span>
-                <span className="shrink-0 text-sm text-soft">
-                  {chat_id === openId
-                    ? "Open now"
-                    : `${day(said_at)}, ${clock(said_at)}`}
+                <span className="block truncate font-medium">{title}</span>
+                <span className="text-sm text-soft">
+                  {day(said_at)}, {clock(said_at)}
                 </span>
               </button>
             </li>
           ))}
         </ul>
+      </div>
+    </>
+  );
+}
+
+export function PastChatsDrawer({
+  drawer,
+  children,
+}: {
+  drawer: RefObject<HTMLDialogElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    <dialog
+      ref={drawer}
+      className="drawer"
+      closedby="any"
+      aria-label="Your chats"
+    >
+      <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
+        <button
+          type="button"
+          aria-label="Close"
+          className="grid size-12 shrink-0 place-items-center self-end"
+          onClick={() => drawer.current?.close()}
+        >
+          <Icon name="close" />
+        </button>
+        {children}
       </div>
     </dialog>
   );

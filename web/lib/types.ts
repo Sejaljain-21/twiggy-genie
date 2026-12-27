@@ -42,6 +42,50 @@ export type RestaurantName = {
   cuisine: string;
 };
 
+export type Restaurant = RestaurantName & {
+  rating: number;
+  is_open: boolean;
+  distance_km: number;
+};
+
+// Every restaurant of a city. The numbers and dishes are the ones that are left
+// for this person. A place with nothing for them has none.
+export type Nearby = {
+  restaurants: ShopCard[];
+  dishes: string[];
+  filters: string[];
+};
+
+export type ShopCard = Restaurant & {
+  dishes_for_you: number;
+  known_for: string[];
+  price_from: number | null;
+  eta_from: number | null;
+  eta_to: number | null;
+};
+
+// What one person can order right now. Their diet and allergies are applied.
+export type Search = {
+  message: string;
+  restaurants: (Restaurant & {
+    matching_dishes: Dish[];
+    more_dishes: number;
+  })[];
+  filters: string[];
+  hidden: string[];
+  // Dishes that come close, when nothing matched.
+  alternatives: (DishChoice & { cuisine: string })[];
+};
+
+// Everything one restaurant sells, with the reasons against a dish.
+export type Menu = {
+  message: string;
+  restaurant: Restaurant;
+  dishes: MenuDish[];
+};
+
+export type MenuDish = Dish & { can_order: boolean; blocked_by: string[] };
+
 export type CartItem = {
   line_id: number;
   dish_id: string;

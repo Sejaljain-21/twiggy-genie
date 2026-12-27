@@ -9,7 +9,7 @@ import type { LiveState, Order, Usual } from "@/lib/types";
 import { useKeptFocus } from "@/lib/use-kept-focus";
 import { useLive } from "@/lib/use-live";
 import { VegMark } from "./icons";
-import { OrderNews, OrderTicket, STATUS_WORDS } from "./order-ticket";
+import { isOver, OrderNews, OrderTicket, STATUS_WORDS } from "./order-ticket";
 
 export function OrdersScreen({
   initialLive,
@@ -23,8 +23,6 @@ export function OrdersScreen({
   const newestFirst = orders.toSorted((a, b) =>
     b.placed_at.localeCompare(a.placed_at),
   );
-  const isOver = ({ status }: Order) =>
-    status === "DELIVERED" || status === "CANCELLED";
   const active = newestFirst.filter((order) => !isOver(order));
   const past = newestFirst.filter(isOver);
 
@@ -34,9 +32,14 @@ export function OrdersScreen({
       {orders.length === 0 && (
         <p className="mt-4">
           No orders yet. Your first one will show up here.{" "}
+          <Link href="/menu" className="link">
+            Look at the menu
+          </Link>{" "}
+          or{" "}
           <Link href="/chat" className="link">
-            Tell Genie what you want
+            tell Genie what you want
           </Link>
+          .
         </p>
       )}
 
@@ -155,7 +158,7 @@ function SayButton({
       className="btn btn-plain shrink-0 text-base text-ink"
       disabled={busy}
       onClick={() => {
-        handOff(text);
+        handOff({ text });
         startTransition(() => router.push("/chat"));
       }}
     >

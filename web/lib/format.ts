@@ -28,6 +28,15 @@ export function plural(count: number, one: string) {
   return `${count} ${count === 1 ? one : `${one}s`}`;
 }
 
+// "Veg Thali (Coastal) (Large)" is a kind of "Veg Thali".
+export function kindOf(dishName: string) {
+  return dishName.split(" (")[0];
+}
+
+export function minutes(from: number, to: number) {
+  return from === to ? `${from} min` : `${from} to ${to} min`;
+}
+
 // "a", "a and b", "a, b and c"
 export function list(words: string[]) {
   return new Intl.ListFormat("en-GB").format(words);

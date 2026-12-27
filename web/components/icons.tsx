@@ -14,6 +14,10 @@ const PATHS = {
   minus: "M6 12h12",
   close: "m7 7 10 10M17 7 7 17",
   up: "m6 15 6-6 6 6",
+  history: "M4 5v4.5h4.5M4.6 9.2A8 8 0 1 1 4 12.5M12 8v4.5l3 2",
+  search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.7-1.8L20 20",
+  back: "m15 6-6 6 6 6",
+  down: "m6 9 6 6 6-6",
   friends:
     "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 8c0-3 2.7-5 6-5s6 2 6 5m1-8a3 3 0 0 0 0-6m2.5 9.5c1.6.8 2.5 2.3 2.5 4.5",
 };
@@ -38,6 +42,22 @@ export function Icon({
     >
       <path d={PATHS[name]} />
     </svg>
+  );
+}
+
+export function Rating({ value }: { value: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold">
+      <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4.5 shrink-0">
+        <circle cx="10" cy="10" r="9.5" className="fill-veg" />
+        <path
+          d="m10 4.4 1.7 3.6 3.9.5-2.9 2.7.8 3.9L10 13.2l-3.5 1.9.8-3.9-2.9-2.7 3.9-.5Z"
+          className="fill-counter"
+        />
+      </svg>
+      <span className="sr-only">Rated</span>
+      {value.toFixed(1)}
+    </span>
   );
 }
 
