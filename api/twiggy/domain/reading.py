@@ -468,11 +468,30 @@ _BUT_ALLERGIC_TO = (  # "not allergic to nuts but to eggs", "no allergies, just 
 )
 
 
+def spread_no(text: str) -> str:
+    """ "Something that isn't dosa, idli or anything south indian" becomes "no dosa , no idli , no south indian".
+
+    After a plain "no", a comma may start the wish itself ("no dosa, idli or vada please"), so there only "or anything"
+    ends a longer list.
+    """
+    cuisine = "|".join(_CUISINES.values())
+    kind = rf"(?:{cuisine}|\b(?:{_DISH_NAME}|{_DISH}|{_FOOD})\b)"
+    last = rf"(?: ,)? {_OR}(?: (?:any|anything))? {kind}"
+    for no_to_all in (
+        rf"\b(?:that|which)(?:(?: is|'s|s)? not| isn'?t)(?: (?:any|anything))? ({kind}(?:(?: , {kind})*{last})?)",
+        rf"\b{_NO}(?: any)? ({kind} {_OR}(?: (?:any|anything))? (?:{cuisine}))",
+        rf"\b{_NO}(?: any)? ({kind}(?: , {kind})+(?: ,)? {_OR} anything (?:{cuisine}))",
+    ):
+        text = re.sub(no_to_all, lambda m: " , ".join(f"no {food}" for food in re.findall(kind, m[1])), text)
+    return text
+
+
 def _say_it_for_each(text: str) -> str:
     """ "No chicken or mutton" becomes "no chicken , no mutton". Every pattern below then reads one food at a time."""
     text = re.sub(_BUT_ALLERGIC_TO, " , allergic to ", text)
     text = re.sub(rf"\b({_LISTED}) (?:and|or|aur|ya) (?={_LISTED} (?:allerg|se allerg))", r"\1 allergy , ", text)
     cuisine = "|".join(_CUISINES.values())
+    text = spread_no(text)
     before = ""
     while text != before:
         before = text

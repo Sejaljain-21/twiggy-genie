@@ -307,6 +307,14 @@ VEG, NONVEG = {"diet": "veg"}, {"nonveg_wanted": True}
         # Two foods after one "no", and numbers that count nothing.
         ("no chicken or mutton", {"without": {"chicken", "mutton"}}),
         ("any cuisine except chinese and north indian", {"without_cuisines": {"Chinese", "North Indian"}}),
+        (
+            "something that isn't dosa, idli or anything south indian, max 250",
+            {"without": {"dosa", "idli"}, "without_cuisines": {"South Indian"}, "max_total": 250},
+        ),
+        ("something that is not chinese", {"without_cuisines": {"Chinese"}}),
+        ("not dosa or anything south indian", {"without": {"dosa"}, "without_cuisines": {"South Indian"}}),
+        ("no dosa, idli or vada please", {"without": {"dosa"}, "dish_words": ("idli", "vada")}),
+        ("something that isn't egg or prawn", {"avoid": {"egg"}, "without": {"prawn"}}),
         ("I'm sick of paneer", {"without": {"paneer"}}),
         ("non-dairy dessert", {"avoid": {"dairy"}, "cuisine": "Desserts"}),
         ("mujhe chicken se allergy hai", {"avoid_other": {"chicken"}, "hinglish": True}),
