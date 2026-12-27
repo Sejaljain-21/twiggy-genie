@@ -26,6 +26,10 @@ The fonts are downloaded from Google during the build. Visitors get them from he
 ## Where things are
 
 - `app/` has one folder for each page. Pages read their data on the server.
+- `app/menu/` is the menu to look through: the restaurants of the city first, then one restaurant's dishes. The filters
+  are in the address, so a filtered list can be sent to someone. `components/menu-frame.tsx` holds the bar with the cart.
+- `public/dishes/` has one drawing for each kind of dish, because the dataset has no photos.
+  `node scripts/draw-dishes.mjs` draws them again.
 - `components/ticket.tsx` is the kitchen ticket. The cart, the question before an order and the order itself are all
   drawn on it.
 - `lib/use-chat.ts` sends a message to Genie and reads the answer while it is being written.

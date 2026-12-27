@@ -138,6 +138,13 @@ behaviour to keep the same.
 
 And at the end code always has the last word: if the cart changed, it is previewed and the question is asked.
 
+The same goes for what the reader knows for certain. If a message holds one number, that is the number that goes into
+the cart, because a small model takes the "do" in "do masala dosa" for a verb and not for a two. A restaurant that was
+named is looked at first, so "it is closed" is found out and not missed. Both happen in `_as_read_by_code` in
+[genie/model_planner.py](api/twiggy/genie/model_planner.py). With two numbers in a message the model decides. And if the
+model picks something else than what was named, from another restaurant or another dish, it can offer that but not put
+it into the cart (`_is_a_substitute`).
+
 *Instead of* a long prompt with all tools for the model. Then "asks one question when unclear" and "waits for a yes"
 would be probabilities. Now they are lines of code with tests.
 
@@ -171,6 +178,10 @@ happen, and the rest would stay.
 A city has about 500 dishes. Search loads them and narrows them step by step: what was asked for, what is open, what is
 safe, what fits the limits. So it can say *why* nothing is left ("10 dishes: above ₹300"), and offer what comes closest.
 An agent needs that reason to be honest with its user.
+
+The menu in the web app stands on the same step. `GET /api/nearby` lists every restaurant in the city with its rating,
+its distance, and the prices and times of the dishes this person may eat, so a restaurant with nothing for them says so
+before it is opened.
 
 *Instead of* one SQL query, which can only say that there is nothing.
 
@@ -265,6 +276,14 @@ would have ordered above a limit the user had set one line before. Two things we
 
 The first fix is the important one. The next misread sentence is certain to come, and it must not end in a wrong order.
 Two tests keep both: `test_a_new_limit_is_kept_even_if_it_cannot_be_met` and `test_the_same_dish_from_somewhere_else`.
+
+**What a small model missed.** On its first run over all 150 cases Claude Haiku 5.5 got 141 right and broke no rule. Seven
+of the nine misses were about things that code had already read. It took "do masala dosa" for one and "ek" for two, and
+kept to a limit of ₹300 after "make it two". A longer prompt would have made these rarer. Instead the number and the
+limit that code read now stand, whatever the model sends, and it is told why, or it takes the number for a mistake and
+sets it back. Not every change helped at once. After one that told it to act more and ask less, it put Schezwan fried rice
+into the cart of someone who had asked for egg fried rice and is allergic to egg. That dish was safe, but nobody had
+asked for it. Now a dish they did not name can only be offered.
 
 **One about asking or acting**, from the first set: "order from Dosa Junction". Bengaluru has two restaurants with that
 name, number 7 and number 97, and Genie put a dish from one of them into the cart without asking which. The rule "ask only

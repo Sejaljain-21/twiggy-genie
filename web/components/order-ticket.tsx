@@ -22,6 +22,10 @@ export const STATUS_WORDS: Record<OrderStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
+export function isOver({ status }: Order) {
+  return status === "DELIVERED" || status === "CANCELLED";
+}
+
 // "On the way, here about 8:42 pm"
 export function progress({ status, arrives_at }: Order) {
   return `${STATUS_WORDS[status]}, here about ${clock(arrives_at)}`;

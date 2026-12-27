@@ -12,8 +12,8 @@ import { call, useQueue, useRequest } from "@/lib/request";
 import type { GroupPage, Options } from "@/lib/types";
 import { useKeptFocus } from "@/lib/use-kept-focus";
 import { ErrorNote } from "./controls";
+import { DishLine, Quantity } from "./dish-line";
 import { EaterFields, Field, readEater } from "./fields";
-import { Icon, Spice, VegMark } from "./icons";
 import { Logo } from "./logo";
 import { Printed } from "./ticket";
 
@@ -164,25 +164,7 @@ function Menu({
       {dishes.map((dish) => {
         const quantity = quantities.get(dish.dish_id) ?? 0;
         return (
-          <li key={dish.dish_id} className="flex items-center gap-3 py-2">
-            <div
-              className={`min-w-0 flex-1 ${dish.can_order ? "" : "text-soft"}`}
-            >
-              <p className="flex items-baseline gap-2 leading-snug font-medium">
-                <VegMark type={dish.veg_type} />
-                {dish.name}
-              </p>
-              <p className="flex flex-wrap items-center gap-x-2 text-sm text-soft">
-                <span>{rupees(dish.price)}</span>
-                <Spice level={dish.spice_level} />
-                <span className="first-letter:uppercase">
-                  {dish.note ??
-                    (dish.allergens.length > 0 &&
-                      // Sent as "tree_nut".
-                      `contains ${dish.allergens.join(", ").replaceAll("_", " ")}`)}
-                </span>
-              </p>
-            </div>
+          <DishLine key={dish.dish_id} dish={dish} muted={!dish.can_order}>
             {dish.can_order && (
               <Quantity
                 name={dish.name}
@@ -190,54 +172,10 @@ function Menu({
                 onStep={(step) => onStep(dish.dish_id, step)}
               />
             )}
-          </li>
+          </DishLine>
         );
       })}
     </ul>
-  );
-}
-
-function Quantity({
-  name,
-  quantity,
-  onStep,
-}: {
-  name: string;
-  quantity: number;
-  onStep: (step: number) => void;
-}) {
-  const isAdded = quantity > 0;
-  const keptFocus = useKeptFocus<HTMLDivElement>();
-  return (
-    <div
-      {...keptFocus}
-      className={`flex items-center rounded-lg ${isAdded ? "bg-ink text-counter" : ""}`}
-    >
-      {isAdded && (
-        <>
-          <button
-            type="button"
-            aria-label={`One less ${name}`}
-            className="grid size-11 place-items-center"
-            onClick={() => onStep(-1)}
-          >
-            <Icon name="minus" className="size-4" />
-          </button>
-          <span className="min-w-4 text-center font-semibold">{quantity}</span>
-        </>
-      )}
-      {/* One button for the first and for more, so the keyboard stays on it. */}
-      <button
-        type="button"
-        aria-label={isAdded ? `One more ${name}` : `Add ${name}`}
-        className={
-          isAdded ? "grid size-11 place-items-center" : "btn btn-plain min-w-20"
-        }
-        onClick={() => onStep(1)}
-      >
-        {isAdded ? <Icon name="plus" className="size-4" /> : "Add"}
-      </button>
-    </div>
   );
 }
 

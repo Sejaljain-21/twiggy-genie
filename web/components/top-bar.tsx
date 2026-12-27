@@ -4,6 +4,7 @@ import { Logo, LogoMark } from "./logo";
 
 const PAGES = [
   { href: "/chat", name: "Chat" },
+  { href: "/menu", name: "Menu" },
   { href: "/orders", name: "Orders" },
   { href: "/connect", name: "Connect" },
   { href: "/profile", name: "Profile" },

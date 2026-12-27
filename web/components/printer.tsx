@@ -66,7 +66,8 @@ export function Printer({
         paper={paper}
         ticket={
           <p className="py-2 text-center text-soft">
-            Nothing here yet. Tell Genie what you feel like.
+            Nothing here yet. Tell Genie what you feel like, or pick from the
+            menu.
           </p>
         }
       />

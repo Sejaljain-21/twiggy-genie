@@ -1,40 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, use, useEffect, useRef, useState } from "react";
-import { inWords, plural, rupees } from "@/lib/format";
+import { Suspense, use, useEffect, useRef } from "react";
+import { inWords } from "@/lib/format";
 import { takeHandoff } from "@/lib/handoff";
-import type { Chat, LiveState, Order, Suggestions } from "@/lib/types";
+import type { Chat, LiveState, PastChat, Suggestions } from "@/lib/types";
 import { type Say, useChat } from "@/lib/use-chat";
 import { useKeptFocus } from "@/lib/use-kept-focus";
 import { useLive } from "@/lib/use-live";
 import { useVoice } from "@/lib/use-voice";
+import { ActiveOrders, CartSheet, TicketStrip } from "./cart-panel";
 import { Composer } from "./composer";
 import { ErrorNote } from "./controls";
 import { Icon } from "./icons";
 import { MessageView } from "./message";
-import { OrderNews, progress } from "./order-ticket";
-import { PastChats } from "./past-chats";
+import { isOver, OrderNews } from "./order-ticket";
+import { PastChats, PastChatsDrawer, usePastChats } from "./past-chats";
 import { Printer } from "./printer";
-import { Printed } from "./ticket";
 import { TopBar } from "./top-bar";
 
 export function ChatScreen({
   initialChat,
   initialLive,
+  initialPast,
   suggestions,
 }: {
   initialChat: Chat;
   initialLive: LiveState;
+  initialPast: PastChat[];
   suggestions: Promise<Suggestions | null>;
 }) {
   const { chat, busy, error, send, startNew, open } = useChat(initialChat);
   const { cart, setCart, orders, putOrder, connected } = useLive(initialLive);
-  const [showsPast, setShowsPast] = useState(false);
+  const past = usePastChats(initialPast, chat);
   const voice = useVoice();
   const keptFocus = useKeptFocus<HTMLElement>();
   const thread = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
   // The button that was pressed often goes away, so the keyboard moves on to the
@@ -56,18 +59,42 @@ export function ChatScreen({
 
   const sayText = (text: string) => say({ text });
 
-  // "Order again" on another page leaves a message here to be sent.
+  // "Order again" or the cart on another page leaves something here to be sent.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on arrival
   useEffect(() => {
-    const text = takeHandoff();
-    if (text) sayText(text);
+    const what = takeHandoff();
+    if (what) say(what);
   }, []);
 
   const { messages, pending, planner } = chat;
-  const active = orders.filter(
-    ({ status }) => status !== "DELIVERED" && status !== "CANCELLED",
-  );
+  const active = orders.filter((order) => !isOver(order));
   const lastMessage = messages.at(-1);
+
+  // Another chat is a fresh start for the eyes, the ears and the keyboard.
+  function turnTo(change: () => void) {
+    voice.quiet();
+    drawer.current?.close();
+    focusBox();
+    thread.current?.scrollTo({ top: 0 });
+    change();
+  }
+
+  const newChat =
+    messages.length > 0 ? () => turnTo(() => void startNew()) : null;
+
+  const pastChats = (
+    <PastChats
+      {...past}
+      openId={chat.chat_id}
+      busy={busy !== null}
+      onPick={(chatId) =>
+        turnTo(() => {
+          if (chatId !== chat.chat_id) open(chatId);
+        })
+      }
+      onNew={newChat}
+    />
+  );
 
   const printer = (
     <>
@@ -89,8 +116,35 @@ export function ChatScreen({
     <div className="flex h-dvh flex-col">
       <TopBar here="/chat" />
       <div className="flex min-h-0 flex-1">
+        <nav
+          aria-label="Your chats"
+          className="hidden w-64 flex-col border-r border-line xl:flex"
+        >
+          {pastChats}
+        </nav>
         <main id="main" {...keptFocus} className="flex min-w-0 flex-1 flex-col">
           <h1 className="sr-only">Chat with Genie</h1>
+          <div className="flex justify-between border-b border-line px-4 text-sm font-medium text-soft xl:hidden">
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-1.5"
+              onClick={() => drawer.current?.showModal()}
+            >
+              <Icon name="history" />
+              Past chats
+            </button>
+            {newChat && (
+              <button
+                type="button"
+                className="flex min-h-11 items-center gap-1.5"
+                disabled={busy !== null}
+                onClick={newChat}
+              >
+                <Icon name="plus" />
+                New chat
+              </button>
+            )}
+          </div>
           <div
             ref={thread}
             className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin]"
@@ -140,47 +194,14 @@ export function ChatScreen({
             busy={busy !== null}
             voice={voice}
             onSay={sayText}
-            onNew={
-              messages.length > 0
-                ? () => {
-                    voice.quiet();
-                    focusBox();
-                    startNew();
-                  }
-                : null
-            }
-            onHistory={() => setShowsPast(true)}
           />
         </main>
         <aside className="hidden w-[25rem] flex-col border-l border-line lg:flex">
           {printer}
         </aside>
       </div>
-      <dialog ref={sheet} className="sheet" aria-label="Your cart">
-        <div className="flex max-h-[90dvh] flex-col">
-          <button
-            type="button"
-            aria-label="Close"
-            className="grid size-12 place-items-center self-end"
-            onClick={() => sheet.current?.close()}
-          >
-            <Icon name="close" />
-          </button>
-          {printer}
-        </div>
-      </dialog>
-      {showsPast && (
-        <PastChats
-          openId={chat.chat_id}
-          onPick={(chatId) => {
-            voice.quiet();
-            focusBox();
-            thread.current?.scrollTo({ top: 0 });
-            open(chatId);
-          }}
-          onClose={() => setShowsPast(false)}
-        />
-      )}
+      <CartSheet sheet={sheet}>{printer}</CartSheet>
+      <PastChatsDrawer drawer={drawer}>{pastChats}</PastChatsDrawer>
       <p aria-live="polite" className="sr-only">
         {lastMessage?.id === 0
           ? "Genie is answering"
@@ -205,6 +226,12 @@ function Welcome({
       <Suspense fallback={<div className="h-32" />}>
         <Ideas suggestions={suggestions} onSay={onSay} />
       </Suspense>
+      <p className="text-soft">
+        Not sure yet?{" "}
+        <Link href="/menu" className="link text-ink">
+          Look at the menu
+        </Link>
+      </p>
     </div>
   );
 }
@@ -233,71 +260,6 @@ function Ideas({
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-function ActiveOrders({ orders }: { orders: Order[] }) {
-  if (orders.length === 0) return null;
-  return (
-    <ul aria-label="Orders on the way" className="border-b border-line">
-      {orders.map((order) => (
-        <li key={order.order_id}>
-          <Link
-            href="/orders"
-            className="flex min-h-14 items-center gap-3 px-5 hover:bg-steel"
-          >
-            <span className="min-w-0 flex-1 truncate font-semibold">
-              {order.restaurant.name}
-            </span>
-            <span className="text-sm">{progress(order)}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// On a phone, the top of the ticket peeks out above the message box.
-function TicketStrip({
-  cart,
-  active,
-  onOpen,
-}: {
-  cart: LiveState["cart"];
-  active: Order[];
-  onOpen: () => void;
-}) {
-  const [order] = active;
-  if (cart.item_count === 0 && !order) return null;
-  return (
-    <div className="ticket-shadow mx-auto w-full max-w-2xl px-5 lg:hidden">
-      <button
-        type="button"
-        className="ticket flex min-h-14 w-full items-center gap-3 pt-3 pb-2 text-left"
-        data-printing
-        onClick={onOpen}
-      >
-        {cart.item_count > 0 ? (
-          <>
-            <span className="min-w-0 flex-1 truncate font-semibold">
-              {plural(cart.item_count, "item")}
-            </span>
-            <Printed key={cart.total} className="reprint text-base">
-              {rupees(cart.total)}
-            </Printed>
-          </>
-        ) : (
-          <>
-            <span className="min-w-0 flex-1 truncate font-semibold">
-              {order.restaurant.name}
-            </span>
-            <span className="text-sm">{progress(order)}</span>
-          </>
-        )}
-        <span className="sr-only">Open your cart</span>
-        <Icon name="up" />
-      </button>
     </div>
   );
 }

@@ -27,7 +27,7 @@ const RULES = [
     detail: "Above ₹2,000, Genie asks you a second time.",
   },
   {
-    rule: "No orders from the menu.",
+    rule: "No tricks hidden in a menu.",
     detail:
       "Some restaurants hide instructions for AI in their descriptions. Genie never gets to read them.",
   },
