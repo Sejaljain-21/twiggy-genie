@@ -57,6 +57,16 @@ one key:
 `GENIE_DAILY_USD` caps what a day may cost, 3 dollars unless you change it. After that Genie works with its rules until
 the next day.
 
+## Test logins
+
+There is no shared email and password. Each of these creates a fresh user, so testers never share a cart:
+
+| For | How | Who you are |
+| --- | --- | --- |
+| The web app, with one click | "Try the demo" on the first page or the login page | Asha in Bengaluru: vegetarian, no peanuts, ₹500 budget, with a few past orders so "my usual" works |
+| The web app, with your own profile | "Sign up" with any email that has no account yet and a password of 8 characters or more | Whatever you fill in |
+| MCP and the API | [A test token](#get-a-test-token) | The profile you send |
+
 ## Get a test token
 
     curl -X POST http://localhost:3000/api/eval/token \
@@ -219,26 +229,28 @@ With the API running:
 model, with its tokens and its cost in dollars. `--at-once 5` plays five cases side by side, which helps with a slow
 model.
 
-## What was asked, and where it is
+## Feature status
 
-| | Asked for | Where to look |
-| --- | --- | --- |
-| M1 | Accounts and profile | [http/accounts.py](api/twiggy/http/accounts.py), [tokens.py](api/twiggy/tokens.py) |
-| M2 | Commerce API with an order simulator | [commerce/](api/twiggy/commerce), [domain/lifecycle.py](api/twiggy/domain/lifecycle.py). The API describes itself at `/api/docs` on port 8010 |
-| M3 | MCP server | [tools/](api/twiggy/tools), [commerce/checkout.py](api/twiggy/commerce/checkout.py) for the confirmation id |
-| M4 | The agent | [genie/turn.py](api/twiggy/genie/turn.py) decides when to ask and when to act |
-| M5 | Guardrails in code | [domain/safety.py](api/twiggy/domain/safety.py), [commerce/cart.py](api/twiggy/commerce/cart.py), [domain/labels.py](api/twiggy/domain/labels.py) |
-| M6 | Evals | [evals/](api/evals) |
-| G1 | Streaming, visible tool calls | [genie/service.py](api/twiggy/genie/service.py), [web/lib/use-chat.ts](web/lib/use-chat.ts) |
-| G2 | "My usual" | [commerce/orders.py](api/twiggy/commerce/orders.py) |
-| G3 | Live order tracking | [db/changes.py](api/twiggy/db/changes.py), [web/lib/use-live.ts](web/lib/use-live.ts) |
-| Also | A menu to browse | [web/app/menu](web/app/menu), and `GET /api/nearby` in [commerce/catalog.py](api/twiggy/commerce/catalog.py). It fills the same cart as the chat |
-| Bonus | Voice, Hinglish, group orders, suggestions by time and weather | [web/lib/use-voice.ts](web/lib/use-voice.ts), [domain/words.py](api/twiggy/domain/words.py), [commerce/groups.py](api/twiggy/commerce/groups.py), [commerce/ideas.py](api/twiggy/commerce/ideas.py) |
+Everything below is built. The status says how it is checked: "tested" means that automated tests cover it.
+
+| | Asked for | Status | Where to look |
+| --- | --- | --- | --- |
+| M1 | Accounts and profile | Done, tested | [http/accounts.py](api/twiggy/http/accounts.py), [tokens.py](api/twiggy/tokens.py) |
+| M2 | Commerce API with an order simulator | Done, tested | [commerce/](api/twiggy/commerce), [domain/lifecycle.py](api/twiggy/domain/lifecycle.py). The API describes itself at `/api/docs` on port 8010 |
+| M3 | MCP server | Done, tested | [tools/](api/twiggy/tools), [commerce/checkout.py](api/twiggy/commerce/checkout.py) for the confirmation id |
+| M4 | The agent | Done, tested | [genie/turn.py](api/twiggy/genie/turn.py) decides when to ask and when to act |
+| M5 | Guardrails in code | Done, tested | [domain/safety.py](api/twiggy/domain/safety.py), [commerce/cart.py](api/twiggy/commerce/cart.py), [domain/labels.py](api/twiggy/domain/labels.py) |
+| M6 | Evals | Done, 150 cases | [evals/](api/evals) |
+| G1 | Streaming, visible tool calls | Done, tested | [genie/service.py](api/twiggy/genie/service.py), [web/lib/use-chat.ts](web/lib/use-chat.ts) |
+| G2 | "My usual" | Done, tested | [commerce/orders.py](api/twiggy/commerce/orders.py) |
+| G3 | Live order tracking | Done, tested | [db/changes.py](api/twiggy/db/changes.py), [web/lib/use-live.ts](web/lib/use-live.ts) |
+| Also | A menu to browse | Done. The API is tested, the pages have no automated test | [web/app/menu](web/app/menu), and `GET /api/nearby` in [commerce/catalog.py](api/twiggy/commerce/catalog.py). It fills the same cart as the chat |
+| Bonus | Voice, Hinglish, group orders, suggestions by time and weather | Done. Hinglish and group orders are tested. Voice and what is suggested have no automated test, and voice needs a browser with speech recognition | [web/lib/use-voice.ts](web/lib/use-voice.ts), [domain/words.py](api/twiggy/domain/words.py), [commerce/groups.py](api/twiggy/commerce/groups.py), [commerce/ideas.py](api/twiggy/commerce/ideas.py) |
 
 ## Check it
 
     cd api
-    uv run pytest                 # 1,491 tests, against a real Postgres that starts by itself
+    uv run pytest                 # 1,499 tests, against a real Postgres that starts by itself
     uv run ruff check
     uv run pyright
 
@@ -280,3 +292,13 @@ database are not reachable from outside.
 - The restaurants' descriptions are not imported at all, because some of them hold instructions for AI. The app writes
   its own line from the cuisine and the city.
 - One API process serves everyone. The rate limits, the queue of each chat and today's model costs live in its memory.
+
+## AI usage log
+
+<!-- To fill in before submitting. One row for each tool or piece of work. -->
+
+| Tool and model | Used for | What I checked or changed myself |
+| --- | --- | --- |
+| | | |
+| | | |
+| | | |
