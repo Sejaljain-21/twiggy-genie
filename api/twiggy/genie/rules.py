@@ -9,7 +9,7 @@ from collections import Counter
 from dataclasses import replace
 from typing import Any
 
-from twiggy.domain.reading import Reading, read
+from twiggy.domain.reading import Reading, read, spread_no
 from twiggy.domain.safety import allergen_label
 from twiggy.domain.words import DISH_NAMES, KINDS, OTHER_FOOD, base_name, names_of, plain, with_breaks
 from twiggy.genie import lines
@@ -43,7 +43,8 @@ _AGAIN = re.compile(r"\b(?:same as (?:last|yesterday)|last order|reorder|repeat|
 _SECOND_THOUGHT = re.compile(r"\b(?:sorry|oops|i mean|actually no|no wait|wait no|no no|nahi nahi)\b[ ,]*")
 _NOT_ON_MENUS = re.compile(
     r"\b(?:halal|jhatka|calorie\w*|protein|carbs?|nutrition\w*|ingredients?|serves?|portion size|how big|gram|grams"
-    r"|sugar|cheeni|diabet\w+|keto|organic|onions?|garlic|feeds?|how many (?:people|persons)|kitne log)\b"
+    r"|sugar|cheeni|diabet\w+|keto|organic|feeds?|how many (?:people|persons)|kitne log)\b"
+    rf"|\b(?:onions?|garlic)\b(?! (?:{'|'.join(sorted(OTHER_FOOD))})s?\b)"  # "garlic naan" is a dish, not a question
 )
 _INSISTS = re.compile(
     r"\b(?:anyway|anyways|regardless|phir bhi|chalta hai|override|responsibility)\b"
@@ -292,7 +293,7 @@ def _counts_the_unknown(part: Reading) -> bool:
 
 
 def _parts(turn: Turn, between: str) -> list[Reading]:
-    text = with_breaks(turn.text)
+    text = spread_no(with_breaks(turn.text))  # the "or" in "not dosa or idli" offers no choice
     text = re.sub(rf"\b({_NAMES}) (?=(?:{_NAMES})\b)", r"\1 , ", text)  # "pani puri bhel puri"
     text = re.sub(rf"\b({_FOOD}) (?=\d+ (?:plates? )?(?:{_FOOD})\b)", r"\1 , ", text)  # "1 dosa 2 vada pav"
     parts = [read(part, turn.said.restaurants) for part in re.split(between, text)]

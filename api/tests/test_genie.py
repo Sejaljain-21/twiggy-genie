@@ -562,6 +562,22 @@ async def test_the_menus_do_not_know_calories(new_person):
     assert await someone.cart() == {}
 
 
+async def test_garlic_naan_is_a_dish_and_not_a_question(new_person):
+    someone = await new_person("nonveg", city="Delhi")
+    reply = await someone.say("order butter chicken and garlic naan")
+    assert "The menus do not say" not in reply.text
+    assert "sells naan" in reply.text, "what nobody sells is said"
+    assert reply.card["preview"]["items"][0]["name"].startswith("Butter Chicken")
+
+
+@pytest.mark.parametrize("city", ["Bengaluru", "Chennai"])
+async def test_anything_but_south_indian(new_person, restaurants, city):
+    someone = await new_person("nonveg", city=city)
+    reply = await someone.say("get me something that isn't dosa, idli or anything south indian, max 250")
+    shop = reply.card["preview"]["restaurant"]["restaurant_id"]
+    assert restaurants[shop]["cuisine"] != "South Indian"
+
+
 async def test_vague_twice_is_enough(new_person):
     someone = await new_person()
     assert (await someone.say("something nice")).card["type"] == "choices"
