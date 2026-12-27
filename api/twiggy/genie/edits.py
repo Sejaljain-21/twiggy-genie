@@ -133,6 +133,18 @@ def swaps_the_only_dish(turn: Turn) -> bool:
     return bool(_ELSEWHERE.search(plain(turn.text)) or (edit and edit.kind == "swap"))
 
 
+def is_a_new_number_past_a_limit(turn: Turn) -> bool:
+    """ "Make it two" with one dish in the cart and a price limit from an earlier message. There is nothing to work
+    out, and a model that was told the limit asks about it and changes nothing."""
+    said, kept = turn.said, turn.memory
+    if len(turn.items) != 1 or turn.just_asked or not (kept.max_total or kept.max_each):
+        return False
+    if said.is_searchable or said.diet or said.avoid or said.avoid_other or said.without:
+        return False
+    edit = parse_edit(turn.text, said)
+    return edit is not None and edit.kind in ("set", "add", "double")
+
+
 def is_swap(turn: Turn) -> bool:
     edit = parse_edit(turn.text, turn.said)
     return edit is not None and edit.kind == "swap"

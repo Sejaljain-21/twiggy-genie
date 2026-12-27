@@ -280,6 +280,29 @@ async def test_make_it_two_cannot_become_three(new_person, think):
     assert await someone.cart() == {DOSA: 1}
 
 
+async def test_make_it_two_is_done_even_by_a_model_that_would_only_ask(new_person, think):
+    """Claude Sonnet asked about raising the limit, changed nothing, and "Place this order?" for one followed."""
+    someone = await new_person()
+    think([call("add_to_cart", dish_id=DOSA)], "A classic.")
+    await someone.say("a masala dosa under 300")
+    model = think("Two would be above your limit. Should I raise it?")
+    reply = await someone.say("make it two")
+    assert await someone.cart() == {DOSA: 2}
+    assert "above the ₹300 you asked for" in reply.text
+    assert model.started == 0
+
+
+async def test_no_order_question_follows_its_question_about_the_number(new_person, think):
+    someone = await new_person()
+    await someone.fill_cart(D2118=1)
+    think("Should I make it two?")
+    reply = await someone.say("make it two")
+    assert "Place this order?" not in reply.text
+    think("Done.")
+    await someone.say("yes")
+    assert await someone.orders() == []
+
+
 # ── It misses what code has read ─────────────────────────────────────────────
 
 
