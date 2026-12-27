@@ -156,7 +156,11 @@ export function ChatScreen({
                   : "Genie is following simple rules right now, without an AI model."}
               </p>
               {messages.length === 0 && (
-                <Welcome suggestions={suggestions} onSay={sayText} />
+                <Welcome
+                  suggestions={suggestions}
+                  canListen={voice.canListen}
+                  onSay={sayText}
+                />
               )}
               {messages.map((message, index) => (
                 <MessageView
@@ -211,11 +215,15 @@ export function ChatScreen({
   );
 }
 
+const HINGLISH = "kuch teekha mangwa do, 300 ke andar";
+
 function Welcome({
   suggestions,
+  canListen,
   onSay,
 }: {
   suggestions: Promise<Suggestions | null>;
+  canListen: boolean;
   onSay: (text: string) => void;
 }) {
   return (
@@ -232,6 +240,34 @@ function Welcome({
           Look at the menu
         </Link>
       </p>
+      <ul className="grid gap-2 border-t border-line pt-5 text-sm text-soft [&>li]:flex [&>li]:items-center [&>li]:gap-3 [&_svg]:shrink-0">
+        {canListen && (
+          <li>
+            <Icon name="mic" />
+            <p>Tap the mic and talk, in English or Hindi.</p>
+          </li>
+        )}
+        <li>
+          <Icon name="send" />
+          <p>
+            Hinglish works too:{" "}
+            <button
+              type="button"
+              className="link text-left text-ink"
+              onClick={() => onSay(HINGLISH)}
+            >
+              “{HINGLISH}”
+            </button>
+          </p>
+        </li>
+        <li>
+          <Icon name="friends" />
+          <p>
+            Eating together? Add a dish, then press “Order with friends” under
+            your cart to share a link.
+          </p>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -247,7 +283,10 @@ function Ideas({
   if (!ideas?.suggestions.length) return null;
   return (
     <div className="grid gap-3">
-      <p className="text-soft">{ideas.headline}. How about one of these?</p>
+      <p className="text-soft">
+        {ideas.headline}. How about one of these? They change with the time of
+        day and the weather.
+      </p>
       <div className="flex flex-wrap gap-2">
         {ideas.suggestions.map(({ label, prompt }) => (
           <button

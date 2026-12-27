@@ -277,7 +277,7 @@ would have ordered above a limit the user had set one line before. Two things we
 The first fix is the important one. The next misread sentence is certain to come, and it must not end in a wrong order.
 Two tests keep both: `test_a_new_limit_is_kept_even_if_it_cannot_be_met` and `test_the_same_dish_from_somewhere_else`.
 
-**What a small model missed.** On its first run over all 150 cases Claude Haiku 5.5 got 141 right and broke no rule. Seven
+**What a small model missed.** On its first run over all 150 cases a small, cheap model got 141 right and broke no rule. Seven
 of the nine misses were about things that code had already read. It took "do masala dosa" for one and "ek" for two, and
 kept to a limit of ₹300 after "make it two". A longer prompt would have made these rarer. Instead the number and the
 limit that code read now stand, whatever the model sends, and it is told why, or it takes the number for a mistake and
